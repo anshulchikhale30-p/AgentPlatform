@@ -136,7 +136,14 @@ CREATE TABLE ap_tenant_grants (
 );
 `;
 
-const migrations = [migration, vaultMigration, tasksMigration, authMigration];
+const membershipMigration = `
+ALTER TABLE ap_tenant_members DROP CONSTRAINT IF EXISTS ap_tenant_members_role_check;
+ALTER TABLE ap_tenant_members DROP CONSTRAINT IF EXISTS ap_tenant_members_role_valid;
+ALTER TABLE ap_tenant_members ADD CONSTRAINT ap_tenant_members_role_valid
+  CHECK (role IN ('owner', 'admin', 'member'));
+`;
+
+const migrations = [migration, vaultMigration, tasksMigration, authMigration, membershipMigration];
 
 export async function migrate(db: Database) {
   await db.transaction(async (tx) => {

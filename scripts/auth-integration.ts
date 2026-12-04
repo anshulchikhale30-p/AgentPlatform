@@ -40,15 +40,25 @@ try {
   const b = await helpers.saveUser(
     helpers.createUser({ email: `${randomUUID()}@example.invalid`, emailVerified: true }),
   );
+  const c = await helpers.saveUser(
+    helpers.createUser({ email: `${randomUUID()}@example.invalid`, emailVerified: true }),
+  );
+  const unverified = await helpers.saveUser(
+    helpers.createUser({ email: `${randomUUID()}@example.invalid`, emailVerified: false }),
+  );
   const aLogin = await helpers.login({ userId: a.id });
   const bLogin = await helpers.login({ userId: b.id });
+  const cLogin = await helpers.login({ userId: c.id });
   await assert.rejects(requirePrincipal(auth, new Headers()));
   const aPrincipal = await requirePrincipal(auth, aLogin.headers);
   const bPrincipal = await requirePrincipal(auth, bLogin.headers);
+  const cPrincipal = await requirePrincipal(auth, cLogin.headers);
   assert.equal(aPrincipal.userId, a.id);
   assert.equal(bPrincipal.userId, b.id);
+  assert.equal(cPrincipal.userId, c.id);
   const aAccess = authorization(db, aPrincipal);
   const bAccess = authorization(db, bPrincipal);
+  const cAccess = authorization(db, cPrincipal);
   const registrations = await Promise.all([
     aAccess.registerTenant("CI tenant owner"),
     aAccess.registerTenant("CI tenant owner"),
@@ -72,6 +82,7 @@ try {
   await assert.rejects(bAccess.requireBot({ tenantId, botId }));
   const aManagement = managementRepository(db, aPrincipal);
   const bManagement = managementRepository(db, bPrincipal);
+  const cManagement = managementRepository(db, cPrincipal);
   const settings = {
     name: "CI configured bot",
     systemPrompt: null,
@@ -220,6 +231,141 @@ try {
   assert.equal(page.status, 200);
   assert((await page.text()).includes("Agent Platform"));
   console.log("Authenticated Vinext HTTP, management and directory checks passed");
+
+  // Membership and role lifecycle, including the owner invariant.
+  const cTenant = await cAccess.registerTenant("CI lifecycle tenant");
+  await assert.rejects(aManagement.listMembers(cTenant));
+  await assert.rejects(aManagement.addMember(cTenant, { email: a.email, role: "admin" }));
+  const invited = await cManagement.addMember(cTenant, { email: a.email, role: "admin" });
+  assert.equal(invited.user_id, a.id);
+  assert.equal(invited.role, "admin");
+  assert.equal(await aAccess.requireTenant(cTenant), cTenant);
+  await aManagement.listMembers(cTenant);
+  await aManagement.saveBot(cTenant, null, { ...settings, attachments: false });
+  await assert.rejects(aManagement.addMember(cTenant, { email: b.email, role: "member" }));
+  await assert.rejects(aManagement.setMemberRole(cTenant, a.id, "owner"));
+  await assert.rejects(aManagement.removeMember(cTenant, c.id));
+  await assert.rejects(
+    cManagement.addMember(cTenant, { email: unverified.email, role: "member" }),
+    "unverified users cannot be added",
+  );
+  await assert.rejects(cManagement.addMember(cTenant, { email: a.email, role: "owner" }));
+  await assert.rejects(cManagement.removeMember(cTenant, c.id), "last owner cannot be removed");
+  await assert.rejects(cManagement.setMemberRole(cTenant, c.id, "admin"));
+  await cManagement.setMemberRole(cTenant, a.id, "owner");
+  await cManagement.setMemberRole(cTenant, c.id, "admin");
+  await assert.rejects(cManagement.removeMember(cTenant, a.id), "admin cannot remove an owner");
+  await aManagement.removeMember(cTenant, c.id);
+  await assert.rejects(cAccess.requireTenant(cTenant), "removed member loses access");
+  const replacementTenant = await cAccess.registerTenant("CI replacement tenant");
+  assert.notEqual(replacementTenant, cTenant);
+
+  // Removing a member revokes tenant access on the next operation.
+  await aManagement.addMember(tenantId, { email: b.email, role: "admin" });
+  assert.equal(await bAccess.requireTenant(tenantId), tenantId);
+  await bManagement.saveBot(tenantId, null, { ...settings, attachments: false });
+  await aManagement.removeMember(tenantId, b.id);
+  await assert.rejects(bAccess.requireTenant(tenantId));
+  await assert.rejects(bManagement.listBots(tenantId));
+  await assert.rejects(bManagement.saveBot(tenantId, null, { ...settings, attachments: false }));
+
+  // Explicit capability revocation is tenant-scoped and enforced on later writes.
+  await bManagement.setGrants(tenantId, { ...grants, attachments: true });
+  await bManagement.setGrants(otherTenant, { ...grants, attachments: true });
+  await assert.rejects(aManagement.revokeGrants(tenantId), "tenant user cannot revoke grants");
+  assert.deepEqual(await bManagement.revokeGrants(tenantId), { tenantId, revoked: true });
+  const adminTenants = await bManagement.listAdminTenants();
+  assert.equal(adminTenants.find((tenant) => tenant.id === tenantId)?.attachments, false);
+  assert.equal(adminTenants.find((tenant) => tenant.id === otherTenant)?.attachments, true);
+  await assert.rejects(
+    aManagement.saveBot(tenantId, null, { ...settings, attachments: true }),
+    "revoked capability blocks subsequent writes",
+  );
+
+  // The same lifecycle over the real authenticated HTTP surface.
+  const memberPath = config.baseURL + "/api/v1/tenants/members";
+  const writeHeaders = new Headers([
+    ["origin", config.baseURL],
+    ["content-type", "application/json"],
+  ]);
+  const write = (path: string, headers: Headers, method: string, body: unknown) =>
+    fetch(path, {
+      method,
+      headers: new Headers([...headers, ...writeHeaders]),
+      body: JSON.stringify(body),
+    });
+  const noOrigin = await fetch(memberPath, {
+    method: "POST",
+    headers: new Headers([...aLogin.headers, ["content-type", "application/json"]]),
+    body: JSON.stringify({ tenantId, member: { email: c.email, role: "member" } }),
+  });
+  assert.equal(noOrigin.status, 403);
+  const addedHttp = await write(memberPath, aLogin.headers, "POST", {
+    tenantId,
+    member: { email: c.email, role: "member" },
+  });
+  assert.equal(addedHttp.status, 200);
+  const addedMember = (await addedHttp.json()) as { user_id: string; role: string };
+  assert.equal(addedMember.user_id, c.id);
+  assert.equal(addedMember.role, "member");
+  const memberList = await fetch(memberPath + "?" + new URLSearchParams({ tenantId }), {
+    headers: aLogin.headers,
+  });
+  assert.equal(memberList.status, 200);
+  assert((await memberList.text()).includes(c.email));
+  const memberWrite = await write(config.baseURL + "/api/v1/bots", cLogin.headers, "POST", {
+    tenantId,
+    settings: { ...settings, attachments: false },
+  });
+  assert.equal(memberWrite.status, 403);
+  assert.equal(
+    (
+      await write(memberPath, aLogin.headers, "PUT", {
+        tenantId,
+        member: { userId: c.id, role: "admin" },
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await write(memberPath, aLogin.headers, "DELETE", {
+        tenantId,
+        member: { userId: c.id },
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await fetch(memberPath + "?" + new URLSearchParams({ tenantId }), {
+        headers: cLogin.headers,
+      })
+    ).status,
+    403,
+  );
+  await bManagement.setGrants(tenantId, { ...grants, attachments: true });
+  assert.equal(
+    (await write(config.baseURL + "/api/v1/admin/tenants", bLogin.headers, "DELETE", { tenantId }))
+      .status,
+    200,
+  );
+  const adminGrants = await fetch(config.baseURL + "/api/v1/admin/tenants", {
+    headers: bLogin.headers,
+  });
+  assert.equal(adminGrants.status, 200);
+  const grantRows = (await adminGrants.json()) as { id: string; attachments: boolean }[];
+  assert.equal(grantRows.find((row) => row.id === tenantId)?.attachments, false);
+  assert.equal(
+    (
+      await write(config.baseURL + "/api/v1/bots", aLogin.headers, "POST", {
+        tenantId,
+        settings: { ...settings, attachments: true },
+      })
+    ).status,
+    403,
+  );
+
   await db.execute(sql`DELETE FROM ap_platform_admins WHERE user_id = ${b.id}`);
   await assert.rejects(bAccess.requirePlatformAdmin());
   await db.execute(sql`DELETE FROM ap_auth_session WHERE user_id = ${a.id}`);

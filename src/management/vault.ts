@@ -50,7 +50,8 @@ export function manageVault(db: Database, principal: Principal, key: string | un
         JOIN ap_tenant_members m ON m.tenant_id = b.tenant_id
         JOIN ap_auth_user u ON u.id = m.user_id
         WHERE b.tenant_id = ${scope.tenantId} AND b.id = ${scope.botId}
-          AND m.user_id = ${principal.userId} AND u.email_verified
+          AND m.user_id = ${principal.userId} AND m.role IN ('owner', 'admin')
+          AND u.email_verified
         FOR SHARE OF b, m, u
       `);
       if (!row) throw new AuthorizationError("Bot is unavailable");

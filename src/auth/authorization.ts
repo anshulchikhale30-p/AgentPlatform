@@ -7,6 +7,10 @@ import type { createAuth } from "./auth.ts";
 
 export type Principal = Readonly<{ userId: string }>;
 
+export const tenantRole = z.enum(["owner", "admin", "member"]);
+export type TenantRole = z.infer<typeof tenantRole>;
+const tenantRoles = z.array(tenantRole).min(1);
+
 export class AuthorizationError extends Error {}
 
 export async function requirePrincipal(auth: ReturnType<typeof createAuth>, headers: Headers) {
@@ -18,6 +22,30 @@ export async function requirePrincipal(auth: ReturnType<typeof createAuth>, head
 // The principal is obtained only from requirePrincipal or an authorized internal service.
 export function authorization(db: Database, principal: Principal) {
   const userId = z.string().min(1).parse(principal.userId);
+
+  async function requireMembership(tenantId: string, roles?: readonly TenantRole[]) {
+    const scope = z.uuid().parse(tenantId);
+    const allowed = roles ? tenantRoles.parse(roles) : null;
+    // Build the role filter from a parsed enum, so it can never carry caller input.
+    const roleFilter = allowed
+      ? sql`AND m.role IN (${sql.join(
+          allowed.map((role) => sql`${role}`),
+          sql`, `,
+        )})`
+      : sql``;
+    const [row] = await db.execute<{ tenant_id: string }>(sql`
+      SELECT m.tenant_id FROM ap_tenant_members m JOIN ap_auth_user u ON u.id = m.user_id
+      WHERE m.user_id = ${userId} AND m.tenant_id = ${scope}
+        AND u.email_verified ${roleFilter}
+    `);
+    if (!row) {
+      throw new AuthorizationError(
+        allowed ? "Tenant role is not authorized" : "Tenant is unavailable in execution scope",
+      );
+    }
+    return row.tenant_id;
+  }
+
   return {
     async requirePlatformAdmin() {
       const [row] = await db.execute<{ user_id: string }>(sql`
@@ -27,14 +55,16 @@ export function authorization(db: Database, principal: Principal) {
       if (!row) throw new AuthorizationError("Platform administration is not authorized");
     },
 
-    async requireTenant(tenantId: string) {
-      const [row] = await db.execute<{ tenant_id: string }>(sql`
-        SELECT m.tenant_id FROM ap_tenant_members m JOIN ap_auth_user u ON u.id = m.user_id
-        WHERE m.user_id = ${userId} AND m.tenant_id = ${z.uuid().parse(tenantId)}
-          AND u.email_verified
-      `);
-      if (!row) throw new AuthorizationError("Tenant is unavailable in execution scope");
-      return row.tenant_id;
+    requireTenant(tenantId: string) {
+      return requireMembership(tenantId);
+    },
+
+    requireTenantAdmin(tenantId: string) {
+      return requireMembership(tenantId, ["owner", "admin"]);
+    },
+
+    requireTenantOwner(tenantId: string) {
+      return requireMembership(tenantId, ["owner"]);
     },
 
     async requireBot(request: BotScope) {
@@ -58,10 +88,19 @@ export function authorization(db: Database, principal: Principal) {
           SELECT id FROM ap_auth_user WHERE id = ${userId} AND email_verified FOR UPDATE
         `);
         if (!verified) throw new AuthorizationError("Verified session required");
-        const [existing] = await tx.execute<{ tenant_id: string }>(sql`
-          SELECT tenant_id FROM ap_tenant_registrations WHERE user_id = ${userId}
+        const [existing] = await tx.execute<{ tenant_id: string; member: boolean }>(sql`
+          SELECT r.tenant_id,
+            EXISTS (
+              SELECT 1 FROM ap_tenant_members m
+              WHERE m.tenant_id = r.tenant_id AND m.user_id = r.user_id
+            ) AS member
+          FROM ap_tenant_registrations r WHERE r.user_id = ${userId}
         `);
-        if (existing) return existing.tenant_id;
+        // A removed member keeps no stale registration that would block a new tenant.
+        if (existing?.member) return existing.tenant_id;
+        if (existing) {
+          await tx.execute(sql`DELETE FROM ap_tenant_registrations WHERE user_id = ${userId}`);
+        }
         const tenantId = randomUUID();
         await tx.execute(sql`INSERT INTO ap_tenants (id, name) VALUES (${tenantId}, ${name})`);
         await tx.execute(sql`
