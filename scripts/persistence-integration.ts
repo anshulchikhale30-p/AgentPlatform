@@ -36,6 +36,7 @@ try {
     await db.insert(connections).values({
       ...scope,
       id: connectionId,
+      name: "CI connection",
       adapter: "ci-only",
       externalIdentity: "same-external-id",
       active: true,
