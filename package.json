@@ -24,6 +24,7 @@
     "postgres": "^3.4.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "@vitejs/plugin-react": "^6.0.0",
     "@vitejs/plugin-rsc": "latest",

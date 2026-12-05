@@ -43,6 +43,34 @@ jobs:
           name: resolved-npm-lock
           path: package-lock.json
           retention-days: 7
+  browser:
+    if: github.repository == 'everhush/AgentPlatform' && github.event_name == 'pull_request'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install daemonless OCI build tooling
+        run: bash scripts/install-oci-tools.sh
+      - name: Provision disposable K3s and CloudNativePG
+        run: bash scripts/provision-ci.sh
+      - name: Build and import OCI image into containerd
+        run: bash scripts/build-oci.sh k3s
+      - name: Deploy Kubernetes manifests and verify actual API liveness
+        run: bash scripts/kubernetes-smoke.sh
+      - name: Validate dashboard workflows in a real browser
+        run: bash scripts/browser-smoke.sh
+      - name: Retain browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: evidence/browser/
+          if-no-files-found: warn
+          retention-days: 7
   kubernetes:
     if: github.repository == 'everhush/AgentPlatform' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/prototype-submission')
     needs: checks

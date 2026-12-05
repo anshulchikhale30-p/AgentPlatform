@@ -8,6 +8,8 @@ dist/
 coverage/
 evidence/
 managed-render/
+test-results/
+playwright-report/
 *.oci.tar
 *.pem
 *.key
