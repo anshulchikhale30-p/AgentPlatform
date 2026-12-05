@@ -1,0 +1,21 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: agent-backups
+  namespace: agent-platform
+spec:
+  retentionPolicy: "14d"
+  configuration:
+    destinationPath: s3://agent-postgres/
+    endpointURL: http://backup-s3.agent-backup-ci.svc:9000
+    s3Credentials:
+      accessKeyId:
+        name: barman-storage
+        key: access-key
+      secretAccessKey:
+        name: barman-storage
+        key: secret-key
+    wal:
+      compression: gzip
+    data:
+      compression: gzip

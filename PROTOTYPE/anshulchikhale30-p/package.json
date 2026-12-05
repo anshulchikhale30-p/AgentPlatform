@@ -1,0 +1,52 @@
+{
+  "name": "agent-platform",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "start": "vinext start",
+    "check": "vp check --continue-on-error",
+    "typecheck": "vp check --no-fmt --no-lint",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.117",
+    "@chat-adapter/discord": "^4.45.0",
+    "@chat-adapter/state-pg": "^4.45.0",
+    "@chat-adapter/web": "^4.45.0",
+    "@chat-adapter/whatsapp": "^4.45.0",
+    "@workflow/world-postgres": "^5.5.0",
+    "better-auth": "1.7.29",
+    "chat": "^4.45.0",
+    "daisyui": "5.8.3",
+    "drizzle-orm": "0.45.2",
+    "eve": "^1.6.0",
+    "postgres": "^3.4.7",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-server-dom-webpack": "^19.2.0",
+    "vinext": "^1.0.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "@vitejs/plugin-rsc": "latest",
+    "typescript": "^5.9.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite-plus": "1.8.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vitest": "5.1.1"
+  },
+  "engines": {
+    "node": "^24.11.0"
+  },
+  "license": "Apache-2.0"
+}

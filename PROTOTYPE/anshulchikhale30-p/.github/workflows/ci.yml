@@ -1,0 +1,85 @@
+name: Agent Platform checks and real Kubernetes smoke
+on:
+  pull_request:
+    branches: [main, prototype-submission]
+  push:
+    branches: [main, prototype-submission]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: bash scripts/device-validate.sh checks
+        env:
+          AGENT_STATIC_TEST_REPORT: ${{ runner.temp }}/agent-platform-tests.json
+      - name: Show formatter diff on failed checks
+        if: failure()
+        run: |
+          npm run fmt
+          git diff -- '*.ts' '*.tsx'
+      - name: Retain exact static test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-test-report
+          path: ${{ runner.temp }}/agent-platform-tests.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Retain resolved dependency lock
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resolved-npm-lock
+          path: package-lock.json
+          retention-days: 7
+  kubernetes:
+    if: github.repository == 'everhush/AgentPlatform' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/prototype-submission')
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install daemonless OCI build tooling
+        run: bash scripts/install-oci-tools.sh
+      - name: Provision disposable K3s and CloudNativePG
+        run: bash scripts/provision-ci.sh
+      - name: Build and import OCI image into containerd
+        run: bash scripts/build-oci.sh k3s
+      - name: Deploy Kubernetes manifests and verify actual API liveness
+        run: bash scripts/kubernetes-smoke.sh
+      - name: Validate scoped repositories against real PostgreSQL
+        run: bash scripts/persistence-smoke.sh
+      - name: Reconcile foundation with Argo CD and Gateway API
+        run: bash scripts/gitops-ci.sh
+      - name: Verify PostgreSQL persistence and real backup restores
+        run: bash scripts/backup-smoke.sh
+      - name: Diagnostics
+        if: always()
+        run: |
+          kubectl -n agent-platform get deployments,pods,services,pvc || true
+          kubectl -n agent-platform get cluster agent-db || true
+          kubectl get pods -A -o wide || true
+          kubectl get applications.argoproj.io -A || true
+          kubectl -n agent-backup-ci get events --sort-by=.lastTimestamp || true
+      - name: Retain Kubernetes evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kubernetes-smoke-evidence
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7

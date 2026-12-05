@@ -1,0 +1,55 @@
+# Example only. Copy into the deployment's GitOps repository and configure
+# the real image digest, storage class, HTTPS hostname/certificate and storage.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../ci
+patches:
+  - target:
+      kind: Deployment
+      name: agent-api
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/initContainers/0/image
+        value: registry.example.invalid/agent-platform@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      - op: replace
+        path: /spec/template/spec/initContainers/0/imagePullPolicy
+        value: IfNotPresent
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: registry.example.invalid/agent-platform@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target:
+      kind: Cluster
+      name: agent-db
+    patch: |-
+      - op: add
+        path: /spec/storage/storageClass
+        value: replace-with-provider-storage-class
+  - target:
+      kind: ObjectStore
+      name: agent-backups
+    patch: |-
+      - op: replace
+        path: /spec/configuration/endpointURL
+        value: https://replace-with-s3-endpoint.invalid
+  - target:
+      kind: Gateway
+      name: agent-gateway
+    patch: |-
+      - op: replace
+        path: /spec/listeners
+        value:
+          - name: https
+            hostname: agent.example.invalid
+            port: 8443
+            protocol: HTTPS
+            tls:
+              mode: Terminate
+              certificateRefs:
+                - name: agent-tls
+            allowedRoutes:
+              namespaces:
+                from: Same

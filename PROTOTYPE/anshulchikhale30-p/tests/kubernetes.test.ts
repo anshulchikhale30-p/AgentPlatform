@@ -1,0 +1,46 @@
+import { test } from "vite-plus/test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { load } from "../scripts/provision_sources.ts";
+import { renderManaged } from "../scripts/render-managed-kubernetes.ts";
+
+const read = (name: string) =>
+  readFileSync(new URL("../infra/base/" + name, import.meta.url), "utf8");
+const base = {
+  namespace: read("namespace.yaml"),
+  app: read("app.yaml"),
+  database: read("database.yaml"),
+};
+
+test("use only shared Kubernetes and PostgreSQL provisioning assets", () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../scripts/provision-sources.json", import.meta.url), "utf8"),
+  );
+  for (const [architecture, binary] of [
+    ["x86_64", "k3s-amd64"],
+    ["aarch64", "k3s-arm64"],
+  ]) {
+    assert.deepEqual(
+      load(manifest, architecture)
+        .map((row) => row.name)
+        .sort(),
+      ["cnpg.yaml", "install.sh", binary].sort(),
+    );
+  }
+});
+
+test("managed Kubernetes uses an immutable image and explicit storage class", () => {
+  const image = "registry.example.org/agent/platform@sha256:" + "a".repeat(64);
+  const result = renderManaged(base, image, "managed-storage");
+  assert.equal(result.namespace, base.namespace);
+  assert(result.app.includes("image: " + image));
+  assert(result.app.includes("imagePullPolicy: IfNotPresent"));
+  assert(result.database.includes("storageClass: managed-storage"));
+  assert(!result.app.includes("localhost/agent-platform:ci"));
+});
+
+test("reject unpinned images and malformed storage classes", () => {
+  const image = "registry.example.org/agent/platform@sha256:" + "a".repeat(64);
+  assert.throws(() => renderManaged(base, "agent:latest", "managed"), /immutable/);
+  assert.throws(() => renderManaged(base, image, "invalid\nclass"), /storage class/);
+});

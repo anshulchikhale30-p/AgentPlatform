@@ -1,0 +1,20 @@
+credentials:
+  existingSecret: velero-storage
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.14.4
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: agent-kubernetes
+      config:
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        s3Url: http://backup-s3.agent-backup-ci.svc:9000
+  volumeSnapshotLocation: []
+snapshotsEnabled: false
+deployNodeAgent: true

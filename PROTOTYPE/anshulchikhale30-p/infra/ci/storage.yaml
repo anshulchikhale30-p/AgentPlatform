@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backup-s3
+  namespace: agent-backup-ci
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backup-s3
+  template:
+    metadata:
+      labels:
+        app: backup-s3
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: rustfs
+          image: rustfs/rustfs:1.0.4
+          envFrom:
+            - secretRef:
+                name: rustfs-credentials
+          env:
+            - name: RUSTFS_VOLUMES
+              value: /data
+            - name: RUSTFS_ADDRESS
+              value: 0.0.0.0:9000
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "false"
+            - name: RUSTFS_UNSAFE_BYPASS_DISK_CHECK
+              value: "true"
+          ports:
+            - containerPort: 9000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9000
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: logs
+              mountPath: /logs
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backup-s3
+  namespace: agent-backup-ci
+spec:
+  selector:
+    app: backup-s3
+  ports:
+    - port: 9000
+      targetPort: 9000

@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-api
+  namespace: agent-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: agent-api}
+  template:
+    metadata:
+      labels: {app: agent-api}
+    spec:
+      serviceAccountName: agent-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+      - name: migrate
+        image: localhost/agent-platform:ci
+        imagePullPolicy: Never
+        command: ["node", "src/db/migrate.ts"]
+        env:
+        - name: DATABASE_URL
+          valueFrom: {secretKeyRef: {name: agent-db-app, key: uri}}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+      containers:
+      - name: api
+        image: localhost/agent-platform:ci
+        imagePullPolicy: Never
+        ports:
+        - name: http
+          containerPort: 3000
+        env:
+        - name: DATABASE_URL
+          valueFrom: {secretKeyRef: {name: agent-db-app, key: uri}}
+        - name: BETTER_AUTH_URL
+          valueFrom: {configMapKeyRef: {name: agent-auth-config, key: base-url, optional: true}}
+        - name: BETTER_AUTH_SECRET
+          valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: secret, optional: true}}
+        - name: GOOGLE_CLIENT_ID
+          valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: google-client-id, optional: true}}
+        - name: GOOGLE_CLIENT_SECRET
+          valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: google-client-secret, optional: true}}
+        - name: AGENT_VAULT_KEY
+          valueFrom: {secretKeyRef: {name: agent-vault-key, key: key, optional: true}}
+        readinessProbe:
+          httpGet: {path: /api/v1/ready, port: http}
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /api/v1/health, port: http}
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: "1", memory: 512Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-api
+  namespace: agent-platform
+spec:
+  type: ClusterIP
+  selector: {app: agent-api}
+  ports:
+  - name: http
+    port: 3000
+    targetPort: http
