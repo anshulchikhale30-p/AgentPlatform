@@ -243,7 +243,7 @@ try {
   await aManagement.listMembers(cTenant);
   await aManagement.saveBot(cTenant, null, { ...settings, attachments: false });
   await assert.rejects(aManagement.addMember(cTenant, { email: b.email, role: "member" }));
-  await assert.rejects(aManagement.setMemberRole(cTenant, a.id, "owner"));
+  await assert.rejects(aManagement.setMemberRole(cTenant, a.id, { userId: a.id, role: "owner" }));
   await assert.rejects(aManagement.removeMember(cTenant, c.id));
   await assert.rejects(
     cManagement.addMember(cTenant, { email: unverified.email, role: "member" }),
@@ -251,9 +251,9 @@ try {
   );
   await assert.rejects(cManagement.addMember(cTenant, { email: a.email, role: "owner" }));
   await assert.rejects(cManagement.removeMember(cTenant, c.id), "last owner cannot be removed");
-  await assert.rejects(cManagement.setMemberRole(cTenant, c.id, "admin"));
-  await cManagement.setMemberRole(cTenant, a.id, "owner");
-  await cManagement.setMemberRole(cTenant, c.id, "admin");
+  await assert.rejects(cManagement.setMemberRole(cTenant, c.id, { userId: c.id, role: "admin" }));
+  await cManagement.setMemberRole(cTenant, a.id, { userId: a.id, role: "owner" });
+  await cManagement.setMemberRole(cTenant, c.id, { userId: c.id, role: "admin" });
   await assert.rejects(cManagement.removeMember(cTenant, a.id), "admin cannot remove an owner");
   await aManagement.removeMember(cTenant, c.id);
   await assert.rejects(cAccess.requireTenant(cTenant), "removed member loses access");
