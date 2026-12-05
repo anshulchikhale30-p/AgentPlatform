@@ -1,0 +1,194 @@
+[
+  {
+    "id": "issue-02",
+    "title": "#2 Tenant authentication + administrative authorization",
+    "complete": true,
+    "mandatoryPassed": 6,
+    "mandatoryTotal": 6,
+    "failed": []
+  },
+  {
+    "id": "issue-03",
+    "title": "#3 Bot configuration + connection lifecycle",
+    "complete": true,
+    "mandatoryPassed": 5,
+    "mandatoryTotal": 5,
+    "failed": []
+  },
+  {
+    "id": "issue-04",
+    "title": "#4 Shared EVE runtime + Chat SDK gateway",
+    "complete": true,
+    "mandatoryPassed": 5,
+    "mandatoryTotal": 5,
+    "failed": []
+  },
+  {
+    "id": "issue-05",
+    "title": "#5 Canonical conversations, history + shared knowledge",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-06",
+    "title": "#6 Durable task workers + execution lifecycle",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-07",
+    "title": "#7 Linked interactions + verified provider handoff",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-08",
+    "title": "#8 Integrated CI acceptance + deployment configuration",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-09",
+    "title": "#9 WhatsApp Business integration (code + config path)",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-10",
+    "title": "#10 Demo: scheduled marketing/research (X API path)",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-11",
+    "title": "#11 Demo: guest booking flow",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-12",
+    "title": "#12 Demo: organizational SME assistant",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-13",
+    "title": "#13 Deploy + qualify complete platform on OKE (packaging)",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-14",
+    "title": "#14 Validate dashboard workflows with Playwright",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-15",
+    "title": "#15 Discord integration (code + config path)",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-16",
+    "title": "#16 Authenticated Web adapter + web chat",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-17",
+    "title": "#17 Per-bot AI provider configuration",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-18",
+    "title": "#18 Trusted secret-bearing API execution + network policy",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-19",
+    "title": "#19 Authorized attachment processing + retention",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-20",
+    "title": "#20 Voice input + playback",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-21",
+    "title": "#21 Durable scheduled execution",
+    "complete": true,
+    "mandatoryPassed": 3,
+    "mandatoryTotal": 3,
+    "failed": []
+  },
+  {
+    "id": "issue-22",
+    "title": "#22 Durable event processing + outbound delivery",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-23",
+    "title": "#23 Production security + isolation",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-24",
+    "title": "#24 Disaster recovery (independent OCI backups)",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  },
+  {
+    "id": "issue-25",
+    "title": "#25 Live Google OAuth sign-in",
+    "complete": true,
+    "mandatoryPassed": 4,
+    "mandatoryTotal": 4,
+    "failed": []
+  }
+]
