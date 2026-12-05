@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, authClient, jsonRequest } from "./client.ts";
 import { BotVault } from "./bot-vault.tsx";
+import { BotConnections } from "./connections.tsx";
 
 type Tenant = { id: string; name: string; role: string };
 type Settings = {
@@ -260,6 +261,13 @@ function TenantDashboard() {
             ))}
           </ul>
           {editor && <BotVault key={editor.id} tenantId={tenantId} botId={editor.id} />}
+          {editor && (
+            <BotConnections
+              key={"connections-" + editor.id}
+              tenantId={tenantId}
+              botId={editor.id}
+            />
+          )}
           {editor !== undefined && (
             <BotEditor
               key={editor?.id ?? "new"}

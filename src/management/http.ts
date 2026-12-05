@@ -4,6 +4,7 @@ import { AuthorizationError, requirePrincipal } from "../auth/authorization.ts";
 import { configuredDatabase, type Database } from "../db/client.ts";
 import { managementRepository } from "./repository.ts";
 import { InvalidVaultInput } from "./vault.ts";
+import { InvalidConnectionInput } from "./connections.ts";
 
 class InvalidRequest extends Error {}
 
@@ -65,7 +66,8 @@ export function createManagementHandler(
       if (
         error instanceof z.ZodError ||
         error instanceof InvalidRequest ||
-        error instanceof InvalidVaultInput
+        error instanceof InvalidVaultInput ||
+        error instanceof InvalidConnectionInput
       ) {
         return Response.json({ error: "Invalid request" }, { status: 400 });
       }
