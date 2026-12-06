@@ -21,7 +21,7 @@ trap cleanup EXIT
 mkdir "$work/context"
 # Only tracked application sources and locked dependencies enter the image.
 sources=(app package.json package-lock.json tsconfig.json vite.config.ts LICENSE NOTICE)
-if git cat-file -e HEAD:src 2>/dev/null; then sources+=(src); fi
+if git ls-tree -d --name-only HEAD -- src | grep -qx src; then sources+=(src); fi
 git archive HEAD "${sources[@]}" | tar -x -C "$work/context"
 base="${AGENT_OCI_BASE_IMAGE:-docker.io/library/node:24-bookworm-slim}"
 ctr="$(b from --pull=always "$base")"
