@@ -86,7 +86,11 @@ export function createPlatformServices(db: Database, overrides: PlatformOverride
     { ...schedulerConfigFromEnv(), ...overrides.scheduler },
     newId,
   );
-  const interactions = interactionService(store, connections.handoffRoutes, newId);
+  const interactions = interactionService(
+    store,
+    (scope) => connections.handoffRoutes(scope),
+    newId,
+  );
   const history = historyService(store);
   const knowledge = knowledgeService(store, newId);
   const runtime: AgentRuntime = overrides.runtime ?? createEVEAgentRuntime({ ai });

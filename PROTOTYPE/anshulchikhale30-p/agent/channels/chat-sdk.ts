@@ -42,11 +42,7 @@ async function getWebUser(request: Request): Promise<{ id: string; name?: string
   }
 }
 
-const {
-  bot,
-  channel,
-  send: channelSend,
-} = chatSdkChannel({
+const bridge = chatSdkChannel({
   userName: USER_NAME,
   adapters: {
     web: createWebAdapter({ userName: USER_NAME, getUser: getWebUser }),
@@ -67,6 +63,8 @@ const {
     committed() {},
   },
 });
+const { bot, channel } = bridge;
+const channelSend = bridge.send.bind(bridge);
 
 function providerExternalIdentity(adapter: string): string | null {
   if (adapter === "discord") return process.env.DISCORD_APPLICATION_ID ?? null;
