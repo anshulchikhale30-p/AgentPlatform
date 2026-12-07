@@ -35,6 +35,8 @@ evidence under `evidence/`. The in-cluster RustFS instance is only a disposable
 test destination; losing that cluster loses its test backups. This is not a
 machine-loss or production disaster-recovery certification.
 
+**Device validation status (2026-12-07):** the disposable-device run passed on tested commit `dd9073d`: application readiness, persistence after Pod replacement, Barman base backup `backupId=20261207T071253`, recovery of the post-backup WAL marker into the separate `agent-db-restored` cluster, and the Velero Secret restore. Evidence: [PR #29 comment](https://github.com/everhush/AgentPlatform/pull/29#issuecomment-7474984910).
+
 ## Managed environments
 
 The existing manual evaluation procedure remains available for a basic smoke

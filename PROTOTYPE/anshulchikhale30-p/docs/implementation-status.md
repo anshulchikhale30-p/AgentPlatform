@@ -89,7 +89,7 @@ Canonical contract: [spec.md](spec.md). See [mvp.md](mvp.md) for the issue→imp
 - Vinext/React `app/`, DaisyUI; `app/bot-workspace.tsx`, `app/bot-vault.tsx`, admin (`/admin`, `/admin/users`); client `app/client.ts`; typed API; **not provider-handoff dependent for core chat**; reliability/security. **Playwright E2E + reproducible browser harness + screenshots = #14.**
 
 ### CI + deployment (#8, #24)
-- `.github/workflows/ci.yml`: typecheck/lint/format, unit, `verify-static-test-report`, build, shell syntax, no Dockerfile, real K3s/CloudNativePG smoke, GitOps/backup, artifacts. `scripts/device-validate.sh`. `docs/managed-kubernetes.md`, `infra/`. **Full K3s qualification + DR are #8/#13/#24.**
+- `.github/workflows/ci.yml`: typecheck/lint/format, unit, `verify-static-test-report`, build, shell syntax, no Dockerfile, real K3s/CloudNativePG smoke, GitOps/backup, artifacts. `scripts/device-validate.sh`. `docs/managed-kubernetes.md`, `infra/`. **#8 K3s acceptance is validated** by the disposable-device run: app readiness, pod replacement, Barman base backup + post-backup WAL restore into a separate cluster, and Velero Secret restore. Managed OKE qualification (#13) and the DR drill (#24) remain separate.
 
 ## Platform HTTP API (all auth + role + tenant checked)
 

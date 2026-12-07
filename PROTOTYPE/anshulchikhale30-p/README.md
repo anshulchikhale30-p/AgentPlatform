@@ -160,9 +160,11 @@ AGENT_DISPOSABLE_DATABASE=true DATABASE_URL=... node scripts/persistence-integra
 - **AI**: OpenAI-compatible HTTP; no bundled model; needs `CHATBOT_AI_*` or per-bot config (#17). (No Anthropic.)
 - **Trusted executor**: network policy + SSRF guard implemented; reaching real protected APIs requires those APIs to accept the injected credentials (#18).
 - **Scheduler/outbox**: durable + `processDue`; you run workers (no built-in cron loop shipped in this MVP) (#21, #22).
-- **Demo scenarios** (#10–#12), **live OAuth sign-in proof** (#25), **production security hardening review** (#23), **disaster recovery drill** (#24), **live OKE qualification** (#13), **Playwright dashboard E2E** (#14), **CI acceptance on real K3s** (#8): architecture + unit/integration coverage exist; live external proof is tracked separately.
+- **Demo scenarios** (#10–#12), **live OAuth sign-in proof** (#25), **production security hardening review** (#23), **disaster recovery drill** (#24), **live OKE qualification** (#13), **Playwright dashboard E2E** (#14): architecture + unit/integration coverage exist; live external proof is tracked separately.
 - **Showcase video + live demo URL**: placeholders in [docs/mvp.md](docs/mvp.md); to be attached (see below).
 - **Workflow diagram**: physical-diagram placeholder in [docs/mvp.md](docs/mvp.md); image to be added.
+
+**Validated on the disposable K3s device (#8):** the full `scripts/backup-smoke.sh` gate passed — app readiness, a database marker surviving pod replacement, a real Barman backup (`backupId=20261207T071253`), post-backup WAL recovery into the separate `agent-db-restored` cluster, and a Velero Secret restore. See the [PR #29 evidence comment](https://github.com/everhush/AgentPlatform/pull/29#issuecomment-7474984910).
 
 See [docs/implementation-status.md](docs/implementation-status.md) for per-area status and [docs/mvp.md](docs/mvp.md) for the full issue map.
 
