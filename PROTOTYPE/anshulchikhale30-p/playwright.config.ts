@@ -13,7 +13,7 @@ export default defineConfig({
     ["json", { outputFile: "docs/mvp-evidence/browser-results.json" }],
   ],
   use: {
-    baseURL: "http://localhost:13000",
+    baseURL: process.env.BASE_URL || "http://localhost:13000",
     viewport: { width: 1440, height: 900 },
     video: "on",
     trace: "off",

@@ -34,7 +34,7 @@ export function authOptions(db: Database, input: z.input<typeof configuration>) 
     socialProviders: {
       google: { clientId: config.googleClientId, clientSecret: config.googleClientSecret },
     },
-    emailAndPassword: { enabled: false },
+    emailAndPassword: { enabled: process.env.AP_E2E_AUTH === "1" },
     account: { encryptOAuthTokens: true, accountLinking: { enabled: false } },
   };
 }

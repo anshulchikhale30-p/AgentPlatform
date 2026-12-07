@@ -87,6 +87,7 @@ Canonical contract: [spec.md](spec.md). See [mvp.md](mvp.md) for the issue→imp
 
 ### Shared web client + dashboard (#14, #16)
 - Vinext/React `app/`, DaisyUI; `app/bot-workspace.tsx`, `app/bot-vault.tsx`, admin (`/admin`, `/admin/users`); client `app/client.ts`; typed API; **not provider-handoff dependent for core chat**; reliability/security. **Playwright E2E + reproducible browser harness + screenshots = #14.**
+- **#14 validated:** `tests/browser/issue-14.spec.ts` passes in real Chromium against the K3s-backed dev app through `BASE_URL=http://localhost:13000`: tenant registration + reload, member denial for the platform directory, bot configuration + reload, vault masking, platform user filter/pagination, and clipboard copy of exactly the visible email. Evidence: `docs/mvp-evidence/browser-results.json`, `docs/mvp-evidence/screens/issue-14-*.png`, `docs/mvp-evidence/clips/issue-14.webm`.
 
 ### CI + deployment (#8, #24)
 - `.github/workflows/ci.yml`: typecheck/lint/format, unit, `verify-static-test-report`, build, shell syntax, no Dockerfile, real K3s/CloudNativePG smoke, GitOps/backup, artifacts. `scripts/device-validate.sh`. `docs/managed-kubernetes.md`, `infra/`. **#8 K3s acceptance is validated** by the disposable-device run: app readiness, pod replacement, Barman base backup + post-backup WAL restore into a separate cluster, and Velero Secret restore. Managed OKE qualification (#13) and the DR drill (#24) remain separate.

@@ -11,8 +11,31 @@ test.use({ storageState: authState("owner") });
 
 test("#14 dashboard workflows with a real browser", async ({ page, context }) => {
   const botName = `Browser Evidence ${Date.now()}`;
-  await page.goto("/");
-  await page.getByLabel("Tenant").selectOption({ label: fixtures.tenantName });
+
+  await test.step("tenant registration persists across reload", async () => {
+    await switchUser(context, page, "invite");
+    await expect(page.getByRole("heading", { name: "Tenant dashboard" })).toBeVisible();
+    await expect(page.getByLabel("Tenant name")).toBeVisible();
+    const registeredTenant = `Browser Registered ${Date.now()}`;
+    await page.getByLabel("Tenant name").fill(registeredTenant);
+    await page.getByRole("button", { name: "Register tenant" }).click();
+    const tenant = page.getByRole("combobox", { name: "Tenant", exact: true });
+    await expect(tenant).toContainText(registeredTenant);
+    await expect(page.getByRole("button", { name: "Register tenant" })).toHaveCount(0);
+    await shot(page, "14", "tenant-registered");
+
+    await page.reload();
+    await expect(page.getByRole("combobox", { name: "Tenant", exact: true })).toContainText(
+      registeredTenant,
+    );
+    await expect(page.getByRole("button", { name: "Register tenant" })).toHaveCount(0);
+    await shot(page, "14", "tenant-registered-after-reload");
+  });
+
+  await switchUser(context, page, "owner");
+  await page
+    .getByRole("combobox", { name: "Tenant", exact: true })
+    .selectOption({ label: fixtures.tenantName });
   await page.getByRole("button", { name: "Create bot" }).click();
   await page.getByLabel("Bot name").fill(botName);
   await page.getByLabel("System prompt").fill("Answer as the browser evidence bot");
@@ -39,7 +62,9 @@ test("#14 dashboard workflows with a real browser", async ({ page, context }) =>
   await test.step("member access is denied for admin directory (role separation)", async () => {
     await switchUser(context, page, "member");
     await page.goto("/admin/users");
-    await expect(page.getByRole("alert")).toContainText("Platform administrator required");
+    await expect(page.getByRole("alert")).toContainText("403");
+    await expect(page.getByRole("alert")).toContainText("not authorized");
+    await expect(page.getByText(/matching users/)).toHaveCount(0);
     await shot(page, "14", "member-admin-denied");
   });
 
