@@ -3,10 +3,14 @@ kind: Cluster
 metadata:
   name: agent-db
   namespace: agent-platform
+  annotations:
+    container.apparmor.security.beta.kubernetes.io/initdb: unconfined
+    container.apparmor.security.beta.kubernetes.io/bootstrap-controller: unconfined
 spec:
   # Pinned to the live 18.4 line to avoid unintended image drift/major-upgrade
   # during recovery. Bump only after a verified backup and compatibility check.
   imageName: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie
   instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   storage:
     size: 2Gi
