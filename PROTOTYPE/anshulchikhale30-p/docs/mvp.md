@@ -117,8 +117,8 @@ Legend: **Impl** = files in this prototype · **Tests** = unit/contract/integrat
 
 ### #8 Integrated CI acceptance + deployment configuration
 - **Impl:** `.github/workflows/ci.yml`, `scripts/device-validate.sh`, `scripts/verify-static-test-report.ts`, `infra/`, `docs/managed-kubernetes.md`, `docs/foundation.md`, `scripts/render-managed-kubernetes.ts` (CRLF fix), Buildah/K3s/Argo/Kustomize/Traefik/Barman/Velero, TS+Kubernetes only.
-- **Evidence:** `tests/kubernetes.test.ts`, `npm run build`, `npm test`, `npm run typecheck`, `scripts/gitops-ci.sh`, `scripts/backup-smoke.sh`; upstream main CI reference.
-- **PR:** per-issue **draft on #4** + broad coverage. **Depends:** core stack. **Merge order:** after app stack. **Live K3s/OKE qualification #13/#24.**
+- **Evidence:** `tests/kubernetes.test.ts`, `npm run build`, `npm test`, `npm run typecheck`, `scripts/gitops-ci.sh`, `scripts/backup-smoke.sh`; upstream main CI reference. **Disposable-device run (tested commit `dd9073d`):** app readiness, pod replacement persistence, Barman backup `backupId=20261207T071253`, post-backup WAL marker recovered in `agent-db-restored`, and Velero Secret restore. Evidence: [PR #29 comment](https://github.com/everhush/AgentPlatform/pull/29#issuecomment-7474984910).
+- **PR:** per-issue **draft on #4** + broad coverage. **Depends:** core stack. **Merge order:** after app stack. **#8 K3s acceptance validated; managed OKE qualification #13 and DR drill #24 remain.**
 
 ### #9 WhatsApp Business (independently)
 - **Impl:** `whatsapp` adapter `createWhatsAppAdapter`, provider identity `WHATSAPP_PHONE_NUMBER_ID`, per-connection creds, rotation/reconnect, `src/eve/identity.ts`.
