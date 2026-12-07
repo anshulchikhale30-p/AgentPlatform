@@ -7,8 +7,8 @@ if [ "${AGENT_DISPOSABLE_DEVICE:-}" != true ]; then
 fi
 kubectl kustomize infra/overlays/ci >/dev/null
 kubectl kustomize infra/overlays/managed >/dev/null
-revision=$(git rev-parse HEAD)
-repo=https://github.com/everhush/AgentPlatform.git
+revision=${AGENT_GITOPS_REVISION:-$(git rev-parse HEAD)}
+repo=${AGENT_GITOPS_REPO:-https://github.com/everhush/AgentPlatform.git}
 # Only a published commit can be reconciled by Argo CD's repository server.
 git ls-remote "$repo" >/dev/null
 kubectl create namespace argocd
