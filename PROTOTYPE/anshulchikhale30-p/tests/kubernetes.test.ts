@@ -36,6 +36,9 @@ test("managed Kubernetes uses an immutable image and explicit storage class", ()
   assert(result.app.includes("image: " + image));
   assert(result.app.includes("imagePullPolicy: IfNotPresent"));
   assert(result.database.includes("storageClass: managed-storage"));
+  assert(
+    result.database.includes("imageName: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie"),
+  );
   assert(!result.app.includes("localhost/agent-platform:ci"));
 });
 
