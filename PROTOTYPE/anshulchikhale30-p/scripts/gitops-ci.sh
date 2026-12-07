@@ -7,9 +7,11 @@ if [ "${AGENT_DISPOSABLE_DEVICE:-}" != true ]; then
 fi
 kubectl kustomize infra/overlays/ci >/dev/null
 kubectl kustomize infra/overlays/managed >/dev/null
-revision=${AGENT_GITOPS_REVISION:-prototype/anshulchikhale30-p}
+# Defaults target the upstream repository. Fork/device runs can override with
+# AGENT_GITOPS_REPO and AGENT_GITOPS_REVISION.
+revision=${AGENT_GITOPS_REVISION:-$(git rev-parse HEAD)}
 project_path=PROTOTYPE/anshulchikhale30-p
-repo=${AGENT_GITOPS_REPO:-https://github.com/anshulchikhale30-p/AgentPlatform.git}
+repo=${AGENT_GITOPS_REPO:-https://github.com/everhush/AgentPlatform.git}
 # Only a published commit can be reconciled by Argo CD's repository server.
 git ls-remote "$repo" >/dev/null
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
