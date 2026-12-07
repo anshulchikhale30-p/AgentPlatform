@@ -63,6 +63,8 @@ metadata:
   name: agent-db-restored
   namespace: $ns
 spec:
+  # Keep restore on the same pinned image line as the source cluster.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie
   instances: 1
   storage:
     size: 2Gi
