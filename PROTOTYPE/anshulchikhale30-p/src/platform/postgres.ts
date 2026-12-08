@@ -35,6 +35,9 @@ type Row = Record<string, unknown>;
 const date = (value: unknown): Date => (value instanceof Date ? value : new Date(String(value)));
 const maybeDate = (value: unknown): Date | null => (value == null ? null : date(value));
 const text = (value: unknown): string => String(value);
+// postgres.js prepared parameters do not serialize Date instances, so bind ISO text.
+const timestamp = (value: Date | null | undefined): string | null =>
+  value == null ? null : value.toISOString();
 
 function mapConnection(row: Row): Connection {
   return {
@@ -303,7 +306,7 @@ export function postgresStore(db: Database): PlatformStore {
 
     async revokeConnection(scope, id, at) {
       const [row] = await rows(sql`
-        UPDATE ap_connections SET status = 'revoked', active = false, revoked_at = ${at}
+        UPDATE ap_connections SET status = 'revoked', active = false, revoked_at = ${timestamp(at)}
         WHERE tenant_id = ${scope.tenantId} AND bot_id = ${scope.botId} AND id = ${id}
         RETURNING *
       `);
@@ -320,7 +323,7 @@ export function postgresStore(db: Database): PlatformStore {
       if (!previous) throw new NotFoundError("Connection not found");
       const next = await this.createConnection(replacement);
       const [row] = await rows(sql`
-        UPDATE ap_connections SET status = 'replaced', active = false, revoked_at = ${at},
+        UPDATE ap_connections SET status = 'replaced', active = false, revoked_at = ${timestamp(at)},
           replaced_by = ${next.id}
         WHERE tenant_id = ${scope.tenantId} AND bot_id = ${scope.botId} AND id = ${previousId}
         RETURNING *
@@ -442,7 +445,7 @@ export function postgresStore(db: Database): PlatformStore {
         ) VALUES (
           ${input.scope.tenantId}, ${input.scope.botId}, ${input.conversationId}, ${input.id},
           ${input.sourceEvent}, ${input.direction}, ${input.body}, ${input.senderId ?? null},
-          ${input.eventTime}
+          ${timestamp(input.eventTime)}
         )
         ON CONFLICT (tenant_id, bot_id, conversation_id, source_event) DO UPDATE
           SET source_event = excluded.source_event
@@ -468,7 +471,7 @@ export function postgresStore(db: Database): PlatformStore {
           SELECT * FROM ap_messages
           WHERE tenant_id = ${scope.tenantId} AND bot_id = ${scope.botId}
             AND conversation_id = ${conversationId}
-            AND (${before}::timestamptz IS NULL OR event_time < ${before})
+            AND (${timestamp(before)}::timestamptz IS NULL OR event_time < ${timestamp(before)})
           ORDER BY event_time DESC, id DESC
           LIMIT ${limit}
         ) recent ORDER BY event_time ASC, id ASC
@@ -579,7 +582,7 @@ export function postgresStore(db: Database): PlatformStore {
           ${input.scope.tenantId}, ${input.scope.botId}, ${input.id}, ${input.kind},
           ${input.prompt}, ${input.timezone}, ${input.hour ?? null}, ${input.minute ?? null},
           ${input.weekday ?? null}, ${input.dayOfMonth ?? null}, ${input.month ?? null},
-          ${input.intervalSeconds ?? null}, ${input.runAt ?? null}, ${input.nextRunAt ?? null},
+          ${input.intervalSeconds ?? null}, ${timestamp(input.runAt)}, ${timestamp(input.nextRunAt)},
           ${input.active ?? true}
         ) RETURNING *
       `);
@@ -606,7 +609,7 @@ export function postgresStore(db: Database): PlatformStore {
     async listDueSchedules(at) {
       const result = await rows(sql`
         SELECT * FROM ap_schedules
-        WHERE active AND next_run_at IS NOT NULL AND next_run_at <= ${at}
+        WHERE active AND next_run_at IS NOT NULL AND next_run_at <= ${timestamp(at)}
         ORDER BY next_run_at, tenant_id, bot_id, id
         LIMIT 200
       `);
@@ -619,8 +622,8 @@ export function postgresStore(db: Database): PlatformStore {
           prompt = COALESCE(${patch.prompt ?? null}, prompt),
           timezone = COALESCE(${patch.timezone ?? null}, timezone),
           next_run_at = CASE WHEN ${Object.prototype.hasOwnProperty.call(patch, "nextRunAt")}
-            THEN ${patch.nextRunAt ?? null} ELSE next_run_at END,
-          run_at = COALESCE(${patch.runAt ?? null}, run_at),
+            THEN ${timestamp(patch.nextRunAt ?? null)} ELSE next_run_at END,
+          run_at = COALESCE(${timestamp(patch.runAt ?? null)}, run_at),
           active = COALESCE(${patch.active ?? null}, active),
           updated_at = now()
         WHERE tenant_id = ${scope.tenantId} AND bot_id = ${scope.botId} AND id = ${id}
@@ -654,7 +657,7 @@ export function postgresStore(db: Database): PlatformStore {
       const [row] = await rows(sql`
         INSERT INTO ap_schedule_runs (tenant_id, bot_id, id, schedule_id, due_at)
         VALUES (${input.scope.tenantId}, ${input.scope.botId}, ${input.id},
-          ${input.scheduleId}, ${input.dueAt})
+          ${input.scheduleId}, ${timestamp(input.dueAt)})
         ON CONFLICT (tenant_id, bot_id, schedule_id, due_at) DO UPDATE
           SET due_at = excluded.due_at
         RETURNING *
@@ -700,7 +703,7 @@ export function postgresStore(db: Database): PlatformStore {
         ) VALUES (
           ${input.scope.tenantId}, ${input.scope.botId}, ${input.id}, ${input.connectionId},
           ${input.destinationId}, ${input.idempotencyKey}, ${input.body}, ${input.cause ?? null},
-          ${input.availableAt ?? new Date()}, ${input.maxAttempts ?? 5}
+          ${timestamp(input.availableAt ?? new Date())}, ${input.maxAttempts ?? 5}
         )
         ON CONFLICT (tenant_id, bot_id, idempotency_key) DO UPDATE
           SET idempotency_key = excluded.idempotency_key
@@ -729,7 +732,7 @@ export function postgresStore(db: Database): PlatformStore {
     async listDueOutbox(at) {
       const result = await rows(sql`
         SELECT * FROM ap_outbox
-        WHERE status IN ('pending', 'retrying') AND available_at <= ${at}
+        WHERE status IN ('pending', 'retrying') AND available_at <= ${timestamp(at)}
         ORDER BY available_at, tenant_id, bot_id, id
         LIMIT 200
       `);
@@ -741,10 +744,10 @@ export function postgresStore(db: Database): PlatformStore {
         UPDATE ap_outbox SET
           status = COALESCE(${patch.status ?? null}, status),
           attempts = COALESCE(${patch.attempts ?? null}, attempts),
-          available_at = COALESCE(${patch.availableAt ?? null}, available_at),
+          available_at = COALESCE(${timestamp(patch.availableAt ?? null)}, available_at),
           last_error = ${patch.lastError === undefined ? sql`last_error` : patch.lastError},
-          accepted_at = COALESCE(${patch.acceptedAt ?? null}, accepted_at),
-          confirmed_at = ${patch.confirmedAt === undefined ? sql`confirmed_at` : patch.confirmedAt},
+          accepted_at = COALESCE(${timestamp(patch.acceptedAt ?? null)}, accepted_at),
+          confirmed_at = ${patch.confirmedAt === undefined ? sql`confirmed_at` : timestamp(patch.confirmedAt)},
           updated_at = now()
         WHERE tenant_id = ${scope.tenantId} AND bot_id = ${scope.botId} AND id = ${id}
         RETURNING *
@@ -765,7 +768,7 @@ export function postgresStore(db: Database): PlatformStore {
     async setEventCursor(scope, connectionId, cursor, at) {
       await db.execute(sql`
         INSERT INTO ap_event_cursors (tenant_id, bot_id, connection_id, cursor, updated_at)
-        VALUES (${scope.tenantId}, ${scope.botId}, ${connectionId}, ${cursor}, ${at})
+        VALUES (${scope.tenantId}, ${scope.botId}, ${connectionId}, ${cursor}, ${timestamp(at)})
         ON CONFLICT (tenant_id, bot_id, connection_id) DO UPDATE SET
           cursor = excluded.cursor, updated_at = excluded.updated_at
       `);
@@ -774,7 +777,7 @@ export function postgresStore(db: Database): PlatformStore {
     async recordEventReceipt(scope, connectionId, sourceEvent, at) {
       const result = await rows(sql`
         INSERT INTO ap_event_receipts (tenant_id, bot_id, connection_id, source_event, received_at)
-        VALUES (${scope.tenantId}, ${scope.botId}, ${connectionId}, ${sourceEvent}, ${at})
+        VALUES (${scope.tenantId}, ${scope.botId}, ${connectionId}, ${sourceEvent}, ${timestamp(at)})
         ON CONFLICT (tenant_id, bot_id, connection_id, source_event) DO NOTHING
         RETURNING source_event
       `);
@@ -833,7 +836,7 @@ export function postgresStore(db: Database): PlatformStore {
           response_conversation_id = COALESCE(${patch.responseConversationId ?? null},
             response_conversation_id),
           response_message_id = COALESCE(${patch.responseMessageId ?? null}, response_message_id),
-          updated_at = ${at}
+          updated_at = ${timestamp(at)}
         WHERE tenant_id = ${scope.tenantId} AND bot_id = ${scope.botId} AND id = ${id}
         RETURNING *
       `);
@@ -850,7 +853,7 @@ export function postgresStore(db: Database): PlatformStore {
           ${input.scope.tenantId}, ${input.scope.botId}, ${input.id}, ${input.conversationId},
           ${input.messageId ?? null}, ${input.filename}, ${input.mimeType}, ${input.byteSize},
           ${input.content ?? null}, ${input.externalRef ?? null}, ${input.retained ?? false},
-          ${input.expiresAt ?? null}
+          ${timestamp(input.expiresAt ?? null)}
         ) RETURNING *
       `);
       return mapAttachment(row!);
