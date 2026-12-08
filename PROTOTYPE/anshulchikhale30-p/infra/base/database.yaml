@@ -7,10 +7,9 @@ metadata:
     container.apparmor.security.beta.kubernetes.io/initdb: unconfined
     container.apparmor.security.beta.kubernetes.io/bootstrap-controller: unconfined
 spec:
-  # Pinned to the live 18.4 line to avoid unintended image drift/major-upgrade
-  # during recovery. Bump only after a verified backup and compatibility check.
+  # Keep the manifest aligned with the previously observed live 18.4 image.
+  # Upgrade only after verified backup and compatibility checks.
   imageName: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
   storage:
     size: 2Gi
