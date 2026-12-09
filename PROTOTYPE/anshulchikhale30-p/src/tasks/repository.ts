@@ -83,6 +83,17 @@ export function taskRepository(db: Database, requestedScope: BotScope) {
       return task;
     },
 
+    async addDependency(taskId: string, dependsOnTaskId: string) {
+      const task = z.uuid().parse(taskId);
+      const dependsOn = z.uuid().parse(dependsOnTaskId);
+      if (task === dependsOn) throw new Error("Task cannot depend on itself");
+      await db.execute(sql`
+        INSERT INTO ap_task_dependencies (tenant_id, bot_id, task_id, depends_on_task_id)
+        VALUES (${tenantId}, ${botId}, ${task}, ${dependsOn})
+        ON CONFLICT DO NOTHING
+      `);
+    },
+
     async claim(leaseSeconds: number) {
       const seconds = duration.parse(leaseSeconds);
       const [task] = await db.execute<ClaimedTask>(sql`
@@ -90,9 +101,17 @@ export function taskRepository(db: Database, requestedScope: BotScope) {
           lease_id = ${randomUUID()}, lease_until = clock_timestamp() + ${seconds} * interval '1 second',
           updated_at = clock_timestamp()
         WHERE ${owner} AND id = (
-          SELECT id FROM ap_tasks WHERE ${owner} AND status IN ('queued', 'retrying')
-            AND available_at <= clock_timestamp() AND attempts < max_attempts
-          ORDER BY available_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
+          SELECT t.id FROM ap_tasks t
+          WHERE t.tenant_id = ${tenantId} AND t.bot_id = ${botId}
+            AND t.status IN ('queued', 'retrying')
+            AND t.available_at <= clock_timestamp() AND t.attempts < t.max_attempts
+            AND NOT EXISTS (
+              SELECT 1 FROM ap_task_dependencies d
+              JOIN ap_tasks dep ON dep.tenant_id = d.tenant_id AND dep.bot_id = d.bot_id AND dep.id = d.depends_on_task_id
+              WHERE d.tenant_id = ${tenantId} AND d.bot_id = ${botId} AND d.task_id = t.id
+                AND dep.status <> 'succeeded'
+            )
+          ORDER BY t.available_at, t.id LIMIT 1 FOR UPDATE SKIP LOCKED
         )
         RETURNING ${projection}, lease_id, lease_until
       `);

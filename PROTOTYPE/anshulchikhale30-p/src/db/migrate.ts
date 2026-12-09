@@ -238,6 +238,17 @@ ALTER TABLE ap_tenant_members ADD CONSTRAINT ap_tenant_members_role_check
 CREATE INDEX ap_tenant_members_user ON ap_tenant_members (user_id);
 `;
 
+const taskDependenciesMigration = `
+CREATE TABLE ap_task_dependencies (
+  tenant_id uuid NOT NULL, bot_id uuid NOT NULL, task_id uuid NOT NULL, depends_on_task_id uuid NOT NULL,
+  PRIMARY KEY (tenant_id, bot_id, task_id, depends_on_task_id),
+  FOREIGN KEY (tenant_id, bot_id, task_id) REFERENCES ap_tasks(tenant_id, bot_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, bot_id, depends_on_task_id) REFERENCES ap_tasks(tenant_id, bot_id, id) ON DELETE CASCADE,
+  CHECK (task_id <> depends_on_task_id)
+);
+CREATE INDEX ap_task_dependencies_depends_on ON ap_task_dependencies (tenant_id, bot_id, depends_on_task_id);
+`;
+
 const migrations = [
   migration,
   vaultMigration,
@@ -245,6 +256,7 @@ const migrations = [
   authMigration,
   platformMigration,
   membershipMigration,
+  taskDependenciesMigration,
 ];
 
 export async function migrate(db: Database) {
