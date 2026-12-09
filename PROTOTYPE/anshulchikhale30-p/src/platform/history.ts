@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors.ts";
+import { decodeReplyRef, encodeReplyRef } from "./reply-ref.ts";
 import type { PlatformStore } from "./store.ts";
 import type { BotScope, Message } from "./types.ts";
 
@@ -22,6 +23,7 @@ function project(message: Message) {
   const body = truncated ? new TextDecoder().decode(bytes.slice(0, EXCERPT_BYTES)) : message.body;
   return {
     messageId: message.id,
+    replyRef: encodeReplyRef(message.conversationId, message.id),
     conversationId: message.conversationId,
     direction: message.direction,
     eventTime: message.eventTime.toISOString(),
@@ -79,12 +81,16 @@ export function historyService(
       };
     },
 
-    async getMessage(scope: BotScope, conversationId: string, messageId: string) {
+    async getMessage(scope: BotScope, conversationId: string, messageIdOrRef: string) {
       await requireConversation(scope, conversationId);
+      const messageId = messageIdOrRef.startsWith("rr1_")
+        ? decodeReplyRef(conversationId, messageIdOrRef)
+        : z.string().uuid().parse(messageIdOrRef);
       const message = await store.getMessage(scope, conversationId, messageId);
       if (!message) throw new NotFoundError("Message not found in this conversation");
       return {
         messageId: message.id,
+        replyRef: encodeReplyRef(message.conversationId, message.id),
         conversationId: message.conversationId,
         direction: message.direction,
         eventTime: message.eventTime.toISOString(),
