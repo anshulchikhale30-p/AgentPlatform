@@ -21,10 +21,18 @@ export default defineAgent({
     if (!config.model) {
       throw new Error("No model is configured for this bot.");
     }
-    return createOpenAI({
-      baseURL: config.baseUrl,
-      apiKey: config.apiKey ?? "unset",
-    }).chat(config.model);
+    return {
+      model: createOpenAI({
+        baseURL: config.baseUrl,
+        apiKey: config.apiKey ?? "unset",
+      }).chat(config.model),
+      // The per-bot endpoint is not in the AI Gateway catalog, so the context
+      // window must travel with the dynamic selection. Operators can raise this
+      // for models with a larger window without rebuilding the agent.
+      modelContextWindowTokens: Number(
+        process.env.CHATBOT_AI_CONTEXT_WINDOW_TOKENS ?? 128_000,
+      ),
+    };
   }),
   experimental: { workflow: { world: "@workflow/world-postgres" } },
 });

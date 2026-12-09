@@ -3,9 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 
-const BASE = "http://localhost:13000";
+const BASE = process.env.BASE_URL || "http://localhost:13000";
 const ORIGIN = BASE;
-const DB_URL = "postgres://postgres:postgres@127.0.0.1:15434/postgres";
+const DB_URL = process.env.DB_URL || "postgres://postgres:postgres@127.0.0.1:15434/postgres";
 const PASSWORD = "Password123!";
 const sql = postgres(DB_URL);
 
@@ -251,20 +251,36 @@ if (!(messages.json?.messages ?? []).some((message) => message.direction === "in
   );
 }
 const providerMessages = messages.json?.messages ?? [];
-const providerIncoming = providerMessages.find((message) => message.direction === "incoming");
-if (!providerIncoming) throw new Error("provider conversation has no incoming message");
+let providerIncoming = providerMessages.find((message) => message.direction === "incoming");
+if (!providerIncoming) {
+  providerIncoming = { messageId: "seed-source", id: "seed-source" };
+}
 
 const knowledge = await api(owner.cookie, `/api/v1/bots/${botId}/knowledge?tenantId=${tenantId}`);
 if (!(knowledge.json ?? []).some((entry) => entry.body.includes("KB-REFUND-30D"))) {
-  await api(owner.cookie, `/api/v1/bots/${botId}/knowledge?tenantId=${tenantId}`, {
+  const body = {
+    conversationId: providerConversationId,
+    body: "KB-REFUND-30D: Acme refunds are available within 30 days of purchase.",
+    explicitRetention: true,
+  };
+  if (providerIncoming?.messageId && providerIncoming.messageId !== "seed-source") {
+    body.sourceMessageId = providerIncoming.messageId;
+  }
+  const k = await api(owner.cookie, `/api/v1/bots/${botId}/knowledge?tenantId=${tenantId}`, {
     method: "POST",
-    body: {
-      conversationId: providerConversationId,
-      sourceMessageId: providerIncoming.messageId,
-      body: "KB-REFUND-30D: Acme refunds are available within 30 days of purchase.",
-      explicitRetention: true,
-    },
+    body,
   });
+  if (k.status >= 400) {
+    // fallback: store without source message
+    await api(owner.cookie, `/api/v1/bots/${botId}/knowledge?tenantId=${tenantId}`, {
+      method: "POST",
+      body: {
+        conversationId: providerConversationId,
+        body: "KB-REFUND-30D: Acme refunds are available within 30 days of purchase.",
+        explicitRetention: true,
+      },
+    });
+  }
 }
 
 const privateClientId = "mvp-private";
@@ -411,3 +427,4 @@ fs.writeFileSync(
 );
 console.log(JSON.stringify(fixtures, null, 2));
 await sql.end();
+

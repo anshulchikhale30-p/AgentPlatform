@@ -35,6 +35,7 @@ export function authOptions(db: Database, input: z.input<typeof configuration>) 
       google: { clientId: config.googleClientId, clientSecret: config.googleClientSecret },
     },
     emailAndPassword: { enabled: process.env.AP_E2E_AUTH === "1" },
+    rateLimit: { enabled: process.env.AP_E2E_AUTH !== "1" },
     account: { encryptOAuthTokens: true, accountLinking: { enabled: false } },
   };
 }

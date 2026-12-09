@@ -42,29 +42,24 @@ async function getWebUser(request: Request): Promise<{ id: string; name?: string
   }
 }
 
-const bridge = chatSdkChannel({
+const adapters = {
+  web: createWebAdapter({ userName: USER_NAME, getUser: getWebUser }),
+};
+if (process.env.DISCORD_BOT_TOKEN) adapters.discord = createDiscordAdapter();
+if (process.env.TELEGRAM_BOT_TOKEN) adapters.telegram = createTelegramAdapter();
+if (process.env.WHATSAPP_ACCESS_TOKEN) adapters.whatsapp = createWhatsAppAdapter();
+
+const {
+  bot,
+  channel,
+  send: channelSend,
+} = chatSdkChannel({
   userName: USER_NAME,
-  adapters: {
-    web: createWebAdapter({ userName: USER_NAME, getUser: getWebUser }),
-    discord: createDiscordAdapter(),
-    whatsapp: createWhatsAppAdapter(),
-  },
+  adapters,
   state: createPostgresState({ url: WORKFLOW_POSTGRES_URL, keyPrefix: "agent-platform" }),
-  streaming: false,
+  streaming: true,
   turnPolicy: "queue",
-  // Consume settled deliveries in our handler and persist canonical state
-  // ourselves; suppress EVE's automatic posting to avoid duplicate sends.
-  events: {
-    "content.completed"() {},
-    "turn.settled"() {},
-    "session.ended"() {},
-    "interaction.opened"() {},
-    "interaction.settled"() {},
-    committed() {},
-  },
 });
-const { bot, channel } = bridge;
-const channelSend = bridge.send.bind(bridge);
 
 function providerExternalIdentity(adapter: string): string | null {
   if (adapter === "discord") return process.env.DISCORD_APPLICATION_ID ?? null;
