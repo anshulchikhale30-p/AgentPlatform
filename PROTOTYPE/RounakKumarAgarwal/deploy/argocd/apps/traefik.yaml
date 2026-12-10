@@ -1,0 +1,28 @@
+# Traefik as the Gateway API controller (Helm chart). Our Gateway and HTTPRoutes live in
+# deploy/base/routes.yaml; this only installs the controller and its GatewayClass.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: 42.4.3
+    helm:
+      valuesObject:
+        providers:
+          kubernetesGateway: { enabled: true }
+          kubernetesIngress: { enabled: false }
+        gateway: { enabled: false } # we declare our own Gateway
+        gatewayClass: { enabled: true, name: traefik }
+  destination: { server: https://kubernetes.default.svc, namespace: traefik }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    # A sync can fail while a dependency is still starting (e.g. new CRDs not yet discovered): retry.
+    retry: { limit: 10, backoff: { duration: 15s, factor: 2, maxDuration: 3m } }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

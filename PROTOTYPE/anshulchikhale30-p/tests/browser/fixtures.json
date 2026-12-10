@@ -1,0 +1,38 @@
+{
+  "seededAt": "2026-12-06T05:41:43.627Z",
+  "tenantName": "Acme Support (MVP)",
+  "tenantId": "0d474ebb-08aa-460b-a67e-653572fd58c0",
+  "botName": "Support Agent (MVP)",
+  "botId": "585492ff-f3d3-4a08-bc1b-f4f19eabc45d",
+  "connectionId": "364f92f0-526c-44e1-a5dd-916385787847",
+  "providerDestinationId": "ecc111d6-47ff-4451-9984-d10567a304fb",
+  "providerConversationId": "218b30cf-5a84-408e-9e2e-06e23994e819",
+  "providerIncomingMessageId": "4fb8abc0-f076-4b97-91b6-9b6af7b0588b",
+  "providerClientId": "mvp-chat",
+  "privateClientId": "mvp-private",
+  "users": {
+    "owner": "mvp.owner@example.com",
+    "admin": "mvp.admin@example.com",
+    "member": "mvp.member@example.com",
+    "invite": "mvp.invite@example.com",
+    "platform": "mvp.platform@example.com"
+  },
+  "userIds": {
+    "owner": "jl7Wjrln1TbwDb9vGNJ2SZ3hx5RzlXnw",
+    "admin": "VAYUioy3uAyslPu5UVvDsbhnNq32M8A7",
+    "member": "iEWfRsm5683cQectfHfEOHn05BWDVfUB",
+    "invite": "pNiULqyCiZnGwVTyTD7T8P8CCxpR314u",
+    "platform": "NKb8ZG8G48zjQpKIemWGsuqJl2U70sLy"
+  },
+  "knowledge": "KB-REFUND-30D",
+  "taskRows": [
+    {
+      "id": "96f98c54-53ad-4e5c-b7fc-3debdb8efce1",
+      "status": "queued"
+    },
+    {
+      "id": "7f065007-4c16-4736-927f-7bca4168644a",
+      "status": "running"
+    }
+  ]
+}

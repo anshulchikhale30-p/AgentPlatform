@@ -1,0 +1,17 @@
+# Non-secret defaults. Per-environment values (bot setup, Discord app id, CHATBOT_CONTEXT)
+# come from the agent-platform-env ConfigMap; secrets from agent-platform-secrets.
+# Both are created from .env by scripts/k8s-up.sh and are never stored in Git, as is
+# agent-platform-generated (random keys such as BETTER_AUTH_SECRET, created once).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-platform-defaults
+  annotations: { argocd.argoproj.io/sync-wave: "-1" } # before the setup Job
+data:
+  NODE_ENV: production
+  CHATBOT_MODEL_CONTEXT_WINDOW: "128000"
+  CHATBOT_MAX_ACTIVE_SCHEDULES: "100"
+  CHATBOT_MAX_TOTAL_ACTIVE_SCHEDULES: "1000"
+  CHATBOT_MIN_SCHEDULE_INTERVAL_SECONDS: "0"
+  EVE_TELEMETRY_DISABLED: "1"
+  PUBLIC_URL: http://localhost:8080 # overlays change this for a real hostname

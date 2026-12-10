@@ -1,0 +1,42 @@
+# The EVE server: agent runtime + Chat SDK channel (receives Discord events on /eve/v1/discord).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations: { argocd.argoproj.io/sync-wave: "1" } # after the setup Job
+  name: agent-platform
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: agent-platform } }
+  template:
+    metadata: { labels: { app: agent-platform } }
+    spec:
+      enableServiceLinks: false # no Docker-style <SERVICE>_PORT variables (they clash with WEB_PORT)
+      containers:
+        - name: server
+          image: agent-platform
+          command: ["npx", "eve", "start", "--host", "0.0.0.0", "--port", "3000"]
+          ports: [{ name: http, containerPort: 3000 }]
+          envFrom:
+            - configMapRef: { name: agent-platform-defaults }
+            - configMapRef: { name: agent-platform-env }
+            - secretRef: { name: agent-platform-secrets }
+            - secretRef: { name: agent-platform-generated }
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: chatbot-db-app, key: uri } }
+          readinessProbe:
+            httpGet: { path: /eve/v1/health, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /eve/v1/health, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-platform
+spec:
+  selector: { app: agent-platform }
+  ports: [{ name: http, port: 3000, targetPort: http }]

@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: database
+  namespace: argocd
+  labels: { agent-platform/source: self }
+  annotations: { argocd.argoproj.io/sync-wave: "-1" }
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: SET-BY-ROOT-APP
+    targetRevision: SET-BY-ROOT-APP
+    path: deploy/database
+  destination: { server: https://kubernetes.default.svc, namespace: agent-platform }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    # A sync can fail while a dependency is still starting (e.g. new CRDs not yet discovered): retry.
+    retry: { limit: 10, backoff: { duration: 15s, factor: 2, maxDuration: 3m } }
+    syncOptions: [CreateNamespace=true]

@@ -1,0 +1,8 @@
+node_modules
+.env
+.eve
+.output
+dist
+.env.*-backup
+.tools
+web/dist

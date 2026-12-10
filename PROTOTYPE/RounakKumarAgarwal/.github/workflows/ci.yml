@@ -1,0 +1,59 @@
+# Checks every push and pull request: types, builds, the isolation tests against PostgreSQL,
+# and the browser checks of the dashboards and Chat view (mock model; screenshots uploaded).
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: pg, POSTGRES_DB: ap }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:pg@localhost:5432/ap
+      CHATBOT_CONTEXT: ""
+      CHATBOT_AI_CONFIG: '{"base_url":"http://localhost:4010/v1","model":"mock"}'
+      CHATBOT_MODEL_CONTEXT_WINDOW: "32000"
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-0123
+      VAULT_KEY: ci-only-vault-key-0123456789
+      PUBLIC_URL: http://localhost:8080
+      PLATFORM_ADMIN_EMAILS: admin@example.test
+      BOOTSTRAP_TENANT_NAME: Demo tenant
+      BOOTSTRAP_TENANT_OWNER_EMAILS: owner@example.test
+      AUTH_DEV_PASSWORD_LOGIN: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx eve build
+      - run: npm run web:build
+      - run: npm run setup
+      - name: Start mock model, EVE server, web server and Vite
+        run: |
+          npm run mock-llm > mock.log 2>&1 &
+          npx eve start --port 3000 > eve.log 2>&1 &
+          npm run web:start > web.log 2>&1 &
+          npx vite --config web/vite.config.ts > vite.log 2>&1 &
+          for i in $(seq 1 90); do
+            eve=$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:3000/eve/v1/web || true)
+            web=$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/health || true)
+            [ "$eve" != "000" ] && [ "$web" = "200" ] && break
+            sleep 2
+          done
+      - run: pip install playwright==1.48.0 && python -m playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run test:isolation # after the browser checks, which create the web connection
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence
+          path: |
+            docs/browser-evidence
+            *.log

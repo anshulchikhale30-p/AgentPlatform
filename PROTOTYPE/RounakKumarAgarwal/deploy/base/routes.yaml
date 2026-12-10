@@ -1,0 +1,28 @@
+# Public HTTP(S) access through the Kubernetes Gateway API (served by Traefik): the web app,
+# browser chat (/eve/v1/web) and the WhatsApp webhook (/eve/v1/whatsapp) on the EVE server.
+# Other EVE routes are not exposed. Overlays add the HTTPS listener, hostname and certificate.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agent-platform
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: web
+      port: 8000 # Traefik's "web" entrypoint (exposed on port 80)
+      protocol: HTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: agent-platform
+spec:
+  parentRefs: [{ name: agent-platform }]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /eve/v1/web }
+        - path: { type: PathPrefix, value: /eve/v1/whatsapp }
+      backendRefs: [{ name: agent-platform, port: 3000 }]
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs: [{ name: web, port: 3001 }]

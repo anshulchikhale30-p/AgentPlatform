@@ -141,9 +141,9 @@ Legend: **Impl** = files in this prototype · **Tests** = unit/contract/integrat
 - **PR:** per-issue **draft on #8**. **Depends:** #8. **Gap:** live OKE + HTTPS + webhook + redacted evidence (not claimed here).
 
 ### #14 Validate dashboard workflows with Playwright
-- **Impl:** dashboard `app/*`; prototype ships screenshot-ready UI. **Upstream #14 = PR #27** (real Playwright harness + reproducible screenshots on `main`).
-- **Evidence:** `docs/browser-evidence/issue-3`, PR #27.
-- **PR:** **#27** (non-draft). **Depends:** none. **Merge order:** independent. **Prototype per-PR screenshots use it.**
+- **Impl:** dashboard `app/*`; prototype ships screenshot-ready UI. **Prototype harness:** `playwright.config.ts`, `tests/browser/issue-14.spec.ts`, `scripts/issue14-seed.mjs` (credential seeding enabled only with `AP_E2E_AUTH=1`).
+- **Evidence:** real Chromium run against the K3s-backed dev app (`BASE_URL=http://localhost:13000`): tenant registration and reload, role separation (member denied the platform directory), bot configuration and reload, vault masking, platform user filtering/pagination, and copying exactly one visible email. Results `docs/mvp-evidence/browser-results.json`; screenshots `docs/mvp-evidence/screens/issue-14-*.png`; clip `docs/mvp-evidence/clips/issue-14.webm`.
+- **PR:** `issue-14-playwright` → `prototype-gsoc-2027` (independent, non-draft). **Depends:** none. **Merge order:** independent.
 
 ### #15 Discord (independently)
 - **Impl:** `discord` adapter `createDiscordAdapter`, `DISCORD_APPLICATION_ID`, creds, rotation/reconnect, mentions/DMs/groups.

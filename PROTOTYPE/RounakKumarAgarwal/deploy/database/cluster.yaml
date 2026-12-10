@@ -1,0 +1,18 @@
+# PostgreSQL managed by CloudNativePG. It creates the chatbot-db-app Secret (with `uri`)
+# and the chatbot-db-rw Service the app connects to. Data lives on a persistent volume
+# from the cluster's default StorageClass.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: chatbot-db
+spec:
+  instances: 1
+  storage:
+    size: 2Gi
+  bootstrap:
+    initdb:
+      database: chatbot
+      owner: chatbot
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 1Gi }

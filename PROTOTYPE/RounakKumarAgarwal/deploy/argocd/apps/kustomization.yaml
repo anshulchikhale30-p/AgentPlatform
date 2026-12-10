@@ -1,0 +1,12 @@
+# Argo CD "app of apps". Sync waves order them: Gateway API definitions, then operators
+# (CloudNativePG, Traefik), then the database, then the platform.
+# The root Application (created by scripts/k8s-up.sh) fills in the repo URL, branch,
+# overlay and image tag, so nothing environment-specific is stored here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - gateway-api-crds.yaml
+  - cnpg-operator.yaml
+  - traefik.yaml
+  - database.yaml
+  - platform.yaml

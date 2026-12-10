@@ -1,0 +1,29 @@
+# Keeps Discord's WebSocket open and forwards events to the server. Exactly one copy runs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations: { argocd.argoproj.io/sync-wave: "1" } # after the setup Job
+  name: discord-gateway
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # never two listeners at once
+  selector: { matchLabels: { app: discord-gateway } }
+  template:
+    metadata: { labels: { app: discord-gateway } }
+    spec:
+      enableServiceLinks: false # no Docker-style <SERVICE>_PORT variables (they clash with WEB_PORT)
+      containers:
+        - name: gateway
+          image: agent-platform
+          command: ["npm", "run", "gateway"]
+          envFrom:
+            - configMapRef: { name: agent-platform-defaults }
+            - configMapRef: { name: agent-platform-env }
+            - secretRef: { name: agent-platform-secrets }
+            - secretRef: { name: agent-platform-generated }
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: chatbot-db-app, key: uri } }
+            - name: EVE_DISCORD_WEBHOOK_URL
+              value: http://agent-platform:3000/eve/v1/discord
+          resources: { requests: { cpu: 20m, memory: 128Mi }, limits: { memory: 512Mi } }

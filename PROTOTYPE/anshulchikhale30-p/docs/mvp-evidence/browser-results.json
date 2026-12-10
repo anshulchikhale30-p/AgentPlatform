@@ -1,0 +1,177 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "C:\\Users\\user\\AgentPlatform\\PROTOTYPE\\anshulchikhale30-p\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "tests/browser/issue-14.spec.ts"
+    ],
+    "configFile": "C:\\Users\\user\\AgentPlatform\\PROTOTYPE\\anshulchikhale30-p\\playwright.config.ts",
+    "rootDir": "C:/Users/user/AgentPlatform/PROTOTYPE/anshulchikhale30-p/tests/browser",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/user/AgentPlatform/PROTOTYPE/anshulchikhale30-p/tests/browser/.results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/user/AgentPlatform/PROTOTYPE/anshulchikhale30-p/tests/browser",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 180000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\Users\\user\\AgentPlatform\\PROTOTYPE\\anshulchikhale30-p\\tests\\browser\\.results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "C:\\Users\\user\\AgentPlatform\\PROTOTYPE\\anshulchikhale30-p\\tests\\browser",
+        "snapshotDir": "C:\\Users\\user\\AgentPlatform\\PROTOTYPE\\anshulchikhale30-p\\tests\\browser",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 180000,
+        "use": {
+          "baseURL": "http://localhost:13000",
+          "viewport": {
+            "width": 1440,
+            "height": 900
+          },
+          "video": "on",
+          "trace": "off",
+          "screenshot": "only-on-failure",
+          "actionTimeout": 20000,
+          "navigationTimeout": 30000
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/mvp-evidence/browser-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "issue-14.spec.ts",
+      "file": "issue-14.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "#14 dashboard workflows with a real browser",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12540,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "steps": [
+                    {
+                      "title": "tenant registration persists across reload",
+                      "duration": 5369
+                    },
+                    {
+                      "title": "vault entries are masked and tenant-scoped",
+                      "duration": 1060
+                    },
+                    {
+                      "title": "member access is denied for admin directory (role separation)",
+                      "duration": 1423
+                    },
+                    {
+                      "title": "platform directory filters, paginates, and copies exactly visible emails",
+                      "duration": 2041
+                    }
+                  ],
+                  "startTime": "2026-12-07T17:22:52.158Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "C:\\Users\\user\\AgentPlatform\\PROTOTYPE\\anshulchikhale30-p\\tests\\browser\\.results\\issue-14--14-dashboard-workflows-with-a-real-browser\\video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3cfd6ed24f9e9471aa32-d43d056b5e8259fa0119",
+          "file": "issue-14.spec.ts",
+          "line": 12,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-07T17:22:51.430Z",
+    "duration": 13566.383,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

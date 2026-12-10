@@ -1,0 +1,20 @@
+# The CloudNativePG operator (Helm chart). Must be ready before the database is created.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cnpg-operator
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-2" }
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: https://cloudnative-pg.github.io/charts
+    chart: cloudnative-pg
+    targetRevision: 0.29.2
+  destination: { server: https://kubernetes.default.svc, namespace: cnpg-system }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    # A sync can fail while a dependency is still starting (e.g. new CRDs not yet discovered): retry.
+    retry: { limit: 10, backoff: { duration: 15s, factor: 2, maxDuration: 3m } }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

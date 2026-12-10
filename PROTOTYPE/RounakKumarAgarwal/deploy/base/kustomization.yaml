@@ -1,0 +1,14 @@
+# The application workloads. Environment-specific settings go in overlays/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: agent-platform
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: agent-platform
+resources:
+  - config.yaml
+  - setup-job.yaml
+  - server.yaml
+  - gateway.yaml
+  - web.yaml
+  - routes.yaml

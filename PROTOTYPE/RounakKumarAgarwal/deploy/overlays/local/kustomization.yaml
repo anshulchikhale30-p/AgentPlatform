@@ -1,0 +1,22 @@
+# Local k3d cluster. The image tag is set by scripts/k8s-up.sh through the Argo CD app.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: agent-platform
+resources:
+  - ../../base
+images:
+  - name: agent-platform
+    newName: agent-platform
+    newTag: local
+patches:
+  # Images are imported into k3d, never pulled from a registry.
+  - target: { kind: Deployment }
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+  - target: { kind: Job }
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
