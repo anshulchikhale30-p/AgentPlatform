@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, jsonRequest } from "./client.ts";
+import { BotChat } from "./bot-chat.tsx";
 
 type Adapter = {
   id: string;
@@ -1079,6 +1080,7 @@ export function BotWorkspace({
     ["outbox", "Outbox"],
     ["attachments", "Attachments"],
     ["knowledge", "Knowledge"],
+    ["chat", "Chat"],
     ["conversations", "Conversations"],
   ];
 
@@ -1118,6 +1120,18 @@ export function BotWorkspace({
       )}
       {tab === "knowledge" && (
         <KnowledgeManager tenantId={tenantId} botId={botId} data={data} reload={reload} />
+      )}
+      {tab === "chat" && (
+        <BotChat
+          tenantId={tenantId}
+          botId={botId}
+          botName={botName}
+          conversations={data.conversations}
+          activeWeb={data.connections.some(
+            (connection) => connection.adapter === "web" && connection.status === "active",
+          )}
+          reload={reload}
+        />
       )}
       {tab === "conversations" && <ConversationList data={data} />}
     </div>

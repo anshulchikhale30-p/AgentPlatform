@@ -34,6 +34,8 @@ export type RuntimeHistoryHit = Readonly<{
 export type RuntimeTurn = Readonly<{
   scope: BotScope;
   conversationId: string;
+  /** Canonical id of the inbound message for this turn; unique per turn. */
+  incomingMessageId: string;
   instructions: string | null;
   botContext: string | null;
   knowledge: readonly string[];
@@ -331,6 +333,7 @@ export function unifiedGateway(deps: GatewayDeps) {
             produced = await deps.runtime.respond({
               scope,
               conversationId: conversation.id,
+              incomingMessageId: incoming.id,
               instructions: bot.systemPrompt,
               botContext: bot.context,
               knowledge,

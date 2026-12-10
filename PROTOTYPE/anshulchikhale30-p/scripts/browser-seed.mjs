@@ -139,7 +139,7 @@ for (const [user, role] of [
   if (!current) {
     await api(owner.cookie, "/api/v1/tenants/members", {
       method: "POST",
-      body: { tenantId, email: user.email, role },
+      body: { tenantId, member: { email: user.email, role } },
     });
   } else if (current.role !== role) {
     await api(owner.cookie, `/api/v1/tenants/members/${current.userId}`, {
@@ -183,6 +183,18 @@ if (!botId) {
   botId = created.json?.id;
 }
 if (!botId) throw new Error("no bot id");
+
+const ai = await api(owner.cookie, `/api/v1/bots/${botId}/ai?tenantId=${tenantId}`);
+if (!ai.json?.configured) {
+  await api(owner.cookie, `/api/v1/bots/${botId}/ai?tenantId=${tenantId}`, {
+    method: "PUT",
+    body: {
+      baseUrl: "http://localhost:18080/v1",
+      model: "mock-model",
+      apiKey: "test-key",
+    },
+  });
+}
 
 const connections = await api(owner.cookie, `/api/v1/bots/${botId}/connections?tenantId=${tenantId}`);
 let connection = (connections.json ?? []).find(
@@ -333,17 +345,6 @@ if (
   });
 }
 
-const ai = await api(owner.cookie, `/api/v1/bots/${botId}/ai?tenantId=${tenantId}`);
-if (!ai.json?.configured) {
-  await api(owner.cookie, `/api/v1/bots/${botId}/ai?tenantId=${tenantId}`, {
-    method: "PUT",
-    body: {
-      baseUrl: "http://localhost:18080/v1",
-      model: "mock-model",
-      apiKey: "test-key",
-    },
-  });
-}
 
 await api(owner.cookie, "/api/v1/bot-secrets", {
   method: "POST",

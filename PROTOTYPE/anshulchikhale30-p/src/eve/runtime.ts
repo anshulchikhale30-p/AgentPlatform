@@ -36,7 +36,9 @@ async function respondThroughEVE(
   turn: RuntimeTurn,
 ): Promise<RuntimeReply> {
   const context = platformContextFor(turn);
-  const idempotencyKey = `conversation:${turn.conversationId}`;
+  // One delivery per inbound message. A conversation-wide key would dedupe
+  // every later turn against the first, so EVE would answer only once.
+  const idempotencyKey = `conversation:${turn.conversationId}:${turn.incomingMessageId}`;
   const delivery = await handler.send(userMessageFor(turn), {
     thread: handler.thread,
     idempotencyKey,
