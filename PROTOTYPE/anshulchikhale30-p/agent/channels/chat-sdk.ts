@@ -3,7 +3,7 @@ import { createPostgresState } from "@chat-adapter/state-pg";
 import { createWebAdapter } from "@chat-adapter/web";
 import { createWhatsAppAdapter } from "@chat-adapter/whatsapp";
 import { chatSdkChannel } from "eve/channels/chat-sdk";
-import type { Message, Thread } from "chat";
+import type { Adapter, Message, Thread } from "chat";
 import { configuredAuth } from "../../src/auth/auth.ts";
 import { authorization, requirePrincipal } from "../../src/auth/authorization.ts";
 import { configuredDatabase } from "../../src/db/client.ts";
@@ -42,11 +42,10 @@ async function getWebUser(request: Request): Promise<{ id: string; name?: string
   }
 }
 
-const adapters = {
+const adapters: Record<string, Adapter> = {
   web: createWebAdapter({ userName: USER_NAME, getUser: getWebUser }),
 };
 if (process.env.DISCORD_BOT_TOKEN) adapters.discord = createDiscordAdapter();
-if (process.env.TELEGRAM_BOT_TOKEN) adapters.telegram = createTelegramAdapter();
 if (process.env.WHATSAPP_ACCESS_TOKEN) adapters.whatsapp = createWhatsAppAdapter();
 
 const {
