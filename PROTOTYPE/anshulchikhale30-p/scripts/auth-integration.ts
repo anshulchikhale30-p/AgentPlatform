@@ -9,6 +9,7 @@ import { authOptions, createAuth } from "../src/auth/auth.ts";
 import { authorization, requirePrincipal } from "../src/auth/authorization.ts";
 import { managementRepository } from "../src/management/repository.ts";
 import { createManagementHandler, readJson } from "../src/management/http.ts";
+import { botVault } from "../src/secrets/vault.ts";
 
 const url = process.env.DATABASE_URL;
 assert(url);
@@ -364,6 +365,292 @@ try {
       })
     ).status,
     403,
+  );
+
+  // Connection lifecycle: encrypted credentials rotate in place, destinations link
+  // and unlink without losing history, identity replacement preserves the canonical
+  // conversation, and revocation gates later execution.
+  await aManagement.addMember(tenantId, { email: c.email, role: "member" });
+  const connectionBot = configured.id;
+  const connectionsPath = config.baseURL + "/api/v1/connections";
+  const destinationsPath = config.baseURL + "/api/v1/destinations";
+  const connectionQuery = "?" + new URLSearchParams({ tenantId, botId: connectionBot }).toString();
+  const createConnection = (headers: Headers, body: Record<string, unknown>) =>
+    write(connectionsPath, headers, "POST", { tenantId, botId: connectionBot, ...body });
+  const discordResponse = await createConnection(aLogin.headers, {
+    adapter: "discord",
+    name: "Discord support",
+    externalIdentity: "discord:owner",
+    credentials: { botToken: "discord-token-one", publicKey: "discord-key-one" },
+  });
+  assert.equal(discordResponse.status, 200);
+  const discordText = await discordResponse.text();
+  assert(!discordText.includes("discord-token-one"));
+  assert(!discordText.includes("discord-key-one"));
+  const discord = JSON.parse(discordText) as {
+    id: string;
+    active: boolean;
+    has_credentials: boolean;
+  };
+  assert.equal(discord.active, true);
+  assert.equal(discord.has_credentials, true);
+  assert.equal(
+    (
+      await createConnection(aLogin.headers, {
+        adapter: "whatsapp",
+        name: "Missing credentials",
+        externalIdentity: "whatsapp:missing",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await createConnection(aLogin.headers, {
+        adapter: "discord",
+        name: "Duplicate identity",
+        externalIdentity: "discord:owner",
+        credentials: { botToken: "other", publicKey: "other" },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await fetch(connectionsPath + connectionQuery, { headers: cLogin.headers })).status,
+    200,
+  );
+  assert.equal(
+    (
+      await createConnection(cLogin.headers, {
+        adapter: "web",
+        name: "Member connection",
+        externalIdentity: "web:member",
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await createConnection(bLogin.headers, {
+        adapter: "web",
+        name: "Platform admin without membership",
+        externalIdentity: "web:platform",
+      })
+    ).status,
+    403,
+  );
+  const whatsappResponse = await createConnection(aLogin.headers, {
+    adapter: "whatsapp",
+    name: "WhatsApp customer support",
+    externalIdentity: "whatsapp:owner",
+    credentials: {
+      accessToken: "whatsapp-token-one",
+      phoneNumberId: "phone-one",
+      verifyToken: "verify-one",
+    },
+  });
+  assert.equal(whatsappResponse.status, 200);
+  const whatsapp = (await whatsappResponse.json()) as { id: string };
+  const linkDestination = (
+    headers: Headers,
+    connectionId: string,
+    externalKey: string,
+    provider: boolean,
+  ) =>
+    write(destinationsPath, headers, "POST", {
+      tenantId,
+      botId: connectionBot,
+      connectionId,
+      externalKey,
+      provider,
+    });
+  const discordDestinationResponse = await linkDestination(
+    aLogin.headers,
+    discord.id,
+    "discord-provider-channel",
+    true,
+  );
+  assert.equal(discordDestinationResponse.status, 200);
+  const discordDestination = (await discordDestinationResponse.json()) as { id: string };
+  const whatsappDestinationResponse = await linkDestination(
+    aLogin.headers,
+    whatsapp.id,
+    "whatsapp-customer-channel",
+    false,
+  );
+  assert.equal(whatsappDestinationResponse.status, 200);
+  const whatsappDestination = (await whatsappDestinationResponse.json()) as { id: string };
+
+  // A provider-scoped secret saved for one connection must not resolve through another.
+  const isolationSecret = randomUUID();
+  const isolationOrigin = "https://service.example.invalid";
+  const isolationSave = await write(
+    config.baseURL + "/api/v1/bot-secrets",
+    aLogin.headers,
+    "POST",
+    {
+      scope: { tenantId, botId: connectionBot },
+      assignments: "ISOLATED=" + isolationSecret,
+      origin: isolationOrigin,
+      access: { kind: "provider", destinations: [discordDestination.id] },
+    },
+  );
+  assert.equal(isolationSave.status, 200);
+  const discordConversation = randomUUID();
+  const whatsappConversation = randomUUID();
+  await db.execute(sql`
+    INSERT INTO ap_conversations (tenant_id, bot_id, id, destination_id, external_thread)
+    VALUES (${tenantId}, ${connectionBot}, ${discordConversation}, ${discordDestination.id},
+        'discord-thread'),
+      (${tenantId}, ${connectionBot}, ${whatsappConversation}, ${whatsappDestination.id},
+        'whatsapp-thread')
+  `);
+  await db.execute(sql`
+    INSERT INTO ap_messages (tenant_id, bot_id, conversation_id, id, source_event,
+      direction, body, event_time)
+    VALUES (${tenantId}, ${connectionBot}, ${discordConversation}, ${randomUUID()},
+        'discord-event', 'incoming', 'Discord history', now()),
+      (${tenantId}, ${connectionBot}, ${whatsappConversation}, ${randomUUID()},
+        'whatsapp-event', 'incoming', 'WhatsApp history', now())
+  `);
+  assert(process.env.AGENT_VAULT_KEY);
+  const resolver = botVault(db, { tenantId, botId: connectionBot }, process.env.AGENT_VAULT_KEY);
+  assert.equal(
+    await resolver.resolveForRequest(discordConversation, "ISOLATED", isolationOrigin),
+    isolationSecret,
+  );
+  await assert.rejects(
+    resolver.resolveForRequest(whatsappConversation, "ISOLATED", isolationOrigin),
+    "provider destination scope must not cross connections",
+  );
+  assert.deepEqual(
+    await aManagement.connections.resolveCredentials({
+      tenantId,
+      botId: connectionBot,
+      connectionId: discord.id,
+    }),
+    { botToken: "discord-token-one", publicKey: "discord-key-one" },
+  );
+  assert.equal(
+    (
+      await write(connectionsPath, aLogin.headers, "PUT", {
+        tenantId,
+        botId: connectionBot,
+        connectionId: discord.id,
+        credentials: { botToken: "discord-token-two", publicKey: "discord-key-two" },
+      })
+    ).status,
+    200,
+  );
+  assert.deepEqual(
+    await aManagement.connections.resolveCredentials({
+      tenantId,
+      botId: connectionBot,
+      connectionId: discord.id,
+    }),
+    { botToken: "discord-token-two", publicKey: "discord-key-two" },
+  );
+  const replacedResponse = await write(connectionsPath, aLogin.headers, "PUT", {
+    tenantId,
+    botId: connectionBot,
+    connectionId: discord.id,
+    externalIdentity: "discord:replacement",
+  });
+  assert.equal(replacedResponse.status, 200);
+  assert.equal(
+    ((await replacedResponse.json()) as { external_identity: string }).external_identity,
+    "discord:replacement",
+  );
+  const [retainedHistory] = await db.execute<{ conversations: number; messages: number }>(sql`
+    SELECT
+      (SELECT count(*)::int FROM ap_conversations
+        WHERE tenant_id = ${tenantId} AND bot_id = ${connectionBot}
+          AND id = ${discordConversation}) AS conversations,
+      (SELECT count(*)::int FROM ap_messages
+        WHERE tenant_id = ${tenantId} AND bot_id = ${connectionBot}
+          AND conversation_id = ${discordConversation}) AS messages
+  `);
+  assert.deepEqual({ ...retainedHistory }, { conversations: 1, messages: 1 });
+  assert.equal(
+    await resolver.resolveForRequest(discordConversation, "ISOLATED", isolationOrigin),
+    isolationSecret,
+  );
+  assert.equal(
+    (
+      await write(destinationsPath, aLogin.headers, "DELETE", {
+        tenantId,
+        botId: connectionBot,
+        destinationId: whatsappDestination.id,
+      })
+    ).status,
+    200,
+  );
+  const relinkedResponse = await linkDestination(
+    aLogin.headers,
+    whatsapp.id,
+    "whatsapp-customer-channel",
+    false,
+  );
+  assert.equal(relinkedResponse.status, 200);
+  assert.equal(
+    ((await relinkedResponse.json()) as { id: string }).id,
+    whatsappDestination.id,
+    "unlinking is reversible without replacing the destination row",
+  );
+  const revokeResponse = await write(connectionsPath, aLogin.headers, "DELETE", {
+    tenantId,
+    botId: connectionBot,
+    connectionId: discord.id,
+  });
+  assert.equal(revokeResponse.status, 200);
+  assert.deepEqual(await revokeResponse.json(), {
+    connectionId: discord.id,
+    revoked: true,
+    destinations: 1,
+  });
+  const listed = (await (
+    await fetch(connectionsPath + connectionQuery, { headers: aLogin.headers })
+  ).json()) as {
+    connections: {
+      id: string;
+      revoked_at: string | null;
+      destinations: { active: boolean }[];
+    }[];
+  };
+  const revoked = listed.connections.find((row) => row.id === discord.id);
+  assert(revoked);
+  assert(revoked.revoked_at);
+  assert.equal(revoked.destinations[0]?.active, false);
+  await assert.rejects(
+    aManagement.connections.resolveCredentials({
+      tenantId,
+      botId: connectionBot,
+      connectionId: discord.id,
+    }),
+    "revoked connection credentials are unavailable",
+  );
+  await assert.rejects(
+    resolver.resolveForRequest(discordConversation, "ISOLATED", isolationOrigin),
+    "revoked connection stops secret-bearing execution",
+  );
+  assert.equal(
+    (
+      await write(connectionsPath, aLogin.headers, "PUT", {
+        tenantId,
+        botId: connectionBot,
+        connectionId: discord.id,
+        externalIdentity: "discord:after-revocation",
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await linkDestination(aLogin.headers, discord.id, "discord-after-revoke", true)).status,
+    403,
+  );
+  await aManagement.removeMember(tenantId, c.id);
+  console.log(
+    "Encrypted connection lifecycle, rotation, identity replacement, unlink and revocation passed",
   );
 
   await db.execute(sql`DELETE FROM ap_platform_admins WHERE user_id = ${b.id}`);

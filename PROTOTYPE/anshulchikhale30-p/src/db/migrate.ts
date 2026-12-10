@@ -249,6 +249,16 @@ CREATE TABLE ap_task_dependencies (
 CREATE INDEX ap_task_dependencies_depends_on ON ap_task_dependencies (tenant_id, bot_id, depends_on_task_id);
 `;
 
+const connectionLifecycleMigration = `
+ALTER TABLE ap_connections ADD COLUMN IF NOT EXISTS name text NOT NULL DEFAULT '';
+ALTER TABLE ap_connections ADD COLUMN IF NOT EXISTS credentials_ciphertext text;
+ALTER TABLE ap_connections ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+UPDATE ap_connections SET name = adapter WHERE name = '';
+ALTER TABLE ap_connections ALTER COLUMN name DROP DEFAULT;
+CREATE UNIQUE INDEX IF NOT EXISTS ap_connections_identity ON ap_connections
+  (tenant_id, bot_id, adapter, external_identity) WHERE revoked_at IS NULL;
+ALTER TABLE ap_destinations ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+`;
 const migrations = [
   migration,
   vaultMigration,
@@ -257,6 +267,7 @@ const migrations = [
   platformMigration,
   membershipMigration,
   taskDependenciesMigration,
+  connectionLifecycleMigration,
 ];
 
 export async function migrate(db: Database) {

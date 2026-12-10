@@ -52,8 +52,10 @@ export const connections = pgTable(
     tenantId: uuid("tenant_id").notNull(),
     botId: uuid("bot_id").notNull(),
     id: uuid("id").notNull(),
+    name: text("name").notNull(),
     adapter: text("adapter").notNull(),
     externalIdentity: text("external_identity").notNull(),
+    credentialsCiphertext: text("credentials_ciphertext"),
     active: boolean("active").notNull().default(false),
     label: text("label"),
     credentialName: text("credential_name"),
@@ -62,6 +64,7 @@ export const connections = pgTable(
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
     replacedBy: uuid("replaced_by"),
     createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.botId, t.id] }),
@@ -80,6 +83,7 @@ export const destinations = pgTable(
     provider: boolean("provider").notNull().default(false),
     active: boolean("active").notNull().default(false),
     createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.tenantId, t.botId, t.id] }),

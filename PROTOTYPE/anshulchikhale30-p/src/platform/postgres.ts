@@ -248,11 +248,11 @@ export function postgresStore(db: Database): PlatformStore {
     async createConnection(input: ConnectionCreate) {
       const [row] = await rows(sql`
         INSERT INTO ap_connections (
-          tenant_id, bot_id, id, adapter, external_identity, active, label, credential_name,
+          tenant_id, bot_id, id, name, adapter, external_identity, active, label, credential_name,
           status, capabilities
         ) VALUES (
-          ${input.scope.tenantId}, ${input.scope.botId}, ${input.id}, ${input.adapter},
-          ${input.externalIdentity}, ${(input.status ?? "pending") === "active"},
+          ${input.scope.tenantId}, ${input.scope.botId}, ${input.id}, ${input.label ?? input.adapter},
+          ${input.adapter}, ${input.externalIdentity}, ${(input.status ?? "pending") === "active"},
           ${input.label ?? null}, ${input.credentialName ?? null},
           ${input.status ?? "pending"}, ${JSON.stringify(input.capabilities)}::jsonb
         ) RETURNING *
