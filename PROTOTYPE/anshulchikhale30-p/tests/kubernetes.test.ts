@@ -10,6 +10,7 @@ const base = {
   namespace: read("namespace.yaml"),
   app: read("app.yaml"),
   database: read("database.yaml"),
+  eve: read("eve.yaml"),
 };
 
 test("use only shared Kubernetes and PostgreSQL provisioning assets", () => {
@@ -39,7 +40,14 @@ test("managed Kubernetes uses an immutable image and explicit storage class", ()
   assert(
     result.database.includes("imageName: ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie"),
   );
+  assert(result.app.includes("EVE_WEB_URL"));
+  assert(result.app.includes("http://agent-eve:2000"));
+  assert(result.eve.includes("image: " + image));
+  assert(result.eve.includes("imagePullPolicy: IfNotPresent"));
+  assert(result.eve.includes("containerPort: 2000"));
   assert(!result.app.includes("localhost/agent-platform:ci"));
+  assert(!result.eve.includes("localhost/agent-platform:ci"));
+  assert(read("kustomization.yaml").includes("- eve.yaml"));
 });
 
 test("reject unpinned images and malformed storage classes", () => {

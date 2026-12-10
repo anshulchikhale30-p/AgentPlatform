@@ -20,7 +20,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$work/context"
 # Only tracked application sources and locked dependencies enter the image.
-sources=(app package.json package-lock.json tsconfig.json vite.config.ts LICENSE NOTICE)
+sources=(app agent package.json package-lock.json tsconfig.json vite.config.ts LICENSE NOTICE)
 if git ls-tree -d --name-only HEAD -- src | grep -qx src; then sources+=(src); fi
 git archive HEAD "${sources[@]}" | tar -x -C "$work/context"
 base="${AGENT_OCI_BASE_IMAGE:-docker.io/library/node:24-bookworm-slim}"
@@ -29,6 +29,9 @@ b config --workingdir /app "$ctr"
 b copy "$ctr" "$work/context/package.json" "$work/context/package-lock.json" /app/
 b run --isolation chroot "$ctr" -- npm ci --no-audit --no-fund
 b copy "$ctr" "$work/context/" /app/
+# EVE needs a database URL while bundling the channel module; the value is not
+# used until the runtime starts with its real environment.
+b run --isolation chroot --env DATABASE_URL=postgres://build:build@127.0.0.1:5432/build --env WORKFLOW_POSTGRES_URL=postgres://build:build@127.0.0.1:5432/build "$ctr" -- ./node_modules/.bin/eve build
 b run --isolation chroot "$ctr" -- npm run build
 b config --env NODE_ENV=production --env HOST=0.0.0.0 --env PORT=3000 --user 1000 --port 3000 --entrypoint '[]' --cmd '["npm","run","start","--","--host","0.0.0.0","--port","3000"]' "$ctr"
 b commit --format oci "$ctr" localhost/agent-platform:ci

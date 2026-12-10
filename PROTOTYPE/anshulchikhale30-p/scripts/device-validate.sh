@@ -15,6 +15,9 @@ case "${1:-}" in
     fi
     npm test -- --reporter=json --outputFile="$test_report"
     node scripts/verify-static-test-report.ts "$test_report"
+    DATABASE_URL=postgres://build:build@127.0.0.1:5432/build \
+      WORKFLOW_POSTGRES_URL=postgres://build:build@127.0.0.1:5432/build \
+      ./node_modules/.bin/eve build
     npm run build
     for f in scripts/*.sh; do bash -n "$f"; done
     test ! -e Dockerfile && test ! -e .dockerignore

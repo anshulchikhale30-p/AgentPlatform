@@ -15,7 +15,7 @@ function replaceCount(s: string, from: string, to: string, count: number) {
   return s.replaceAll(from, to);
 }
 export function renderManaged(
-  base: { namespace: string; app: string; database: string },
+  base: { namespace: string; app: string; database: string; eve: string },
   image: string,
   storageClass: string,
 ) {
@@ -33,13 +33,15 @@ export function renderManaged(
     throw Error("Valid storage class required");
   let app = replaceCount(base.app, "image: localhost/agent-platform:ci", "image: " + image, 2);
   app = replaceCount(app, "imagePullPolicy: Never", "imagePullPolicy: IfNotPresent", 2);
+  let eve = replaceCount(base.eve, "image: localhost/agent-platform:ci", "image: " + image, 1);
+  eve = replaceCount(eve, "imagePullPolicy: Never", "imagePullPolicy: IfNotPresent", 1);
   const database = replaceCount(
     base.database,
     "storage:\n    size: 2Gi",
     "storage:\n    storageClass: " + storageClass + "\n    size: 2Gi",
     1,
   );
-  return { namespace: base.namespace, app, database };
+  return { namespace: base.namespace, app, database, eve };
 }
 if (isMain(import.meta.url)) {
   const { values } = parseArgs({
@@ -56,7 +58,12 @@ if (isMain(import.meta.url)) {
     );
   const read = (p: string) => readFileSync(new URL("../infra/base/" + p, import.meta.url), "utf8");
   const result = renderManaged(
-    { namespace: read("namespace.yaml"), app: read("app.yaml"), database: read("database.yaml") },
+    {
+      namespace: read("namespace.yaml"),
+      app: read("app.yaml"),
+      database: read("database.yaml"),
+      eve: read("eve.yaml"),
+    },
     values.image,
     values["storage-class"],
   );

@@ -26,6 +26,7 @@ Canonical contract: [spec.md](spec.md). See [mvp.md](mvp.md) for the issue→imp
 - `agent/agent.ts`, `agent/instructions.md`, `agent/channels/chat-sdk.ts`; `src/eve/{context,identity,scope,runtime,services,answerEngine,prompt}.ts`.
 - `src/platform/gateway.ts` `unifiedGateway`: normalized `InboundTurn`; trusted scope from verified identity; adapter + external-identity match; active connection + active destination; mention policy; canonical conversation; voice; attachments; effective AI; knowledge for provider destinations; durable event intake + idempotency; canonical incoming + agent persistence; failure persistence; outbox routing; `deliveredByRuntime` handling; history search; `ensureWebConversation`.
 - Runtime: EVE Chat SDK handler via `eveHandlerContext`, `adaptEVESend`, `createEVEAgentRuntime`, AI-SDK fallback answer engine; no Anthropic; secrets never reach the model.
+- Deployment: `infra/base/eve.yaml` runs the built runtime as `agent-eve` on port 2000; `agent-api` points `EVE_WEB_URL` at it. The OCI image includes `agent/` and the EVE bundle, and CI compiles it with `eve build`.
 
 ### Adapter registry + connection lifecycle (#3, #9, #15, #16)
 - `src/platform/adapters.ts`: built-in `web`, `discord`, `whatsapp`; per-connection credentials; capability sets; requested caps can only narrow; unknown adapter rejected.

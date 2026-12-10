@@ -50,8 +50,11 @@ kubectl --context "$CONTEXT" apply --dry-run=server -f managed-render/database.y
 kubectl --context "$CONTEXT" apply -f managed-render/database.yaml
 kubectl --context "$CONTEXT" -n agent-platform wait cluster agent-db --for=condition=Ready --timeout=600s
 kubectl --context "$CONTEXT" apply --dry-run=server -f managed-render/app.yaml
+kubectl --context "$CONTEXT" apply --dry-run=server -f managed-render/eve.yaml
 kubectl --context "$CONTEXT" apply -f managed-render/app.yaml
+kubectl --context "$CONTEXT" apply -f managed-render/eve.yaml
 kubectl --context "$CONTEXT" -n agent-platform rollout status deployment/agent-api --timeout=300s
+kubectl --context "$CONTEXT" -n agent-platform rollout status deployment/agent-eve --timeout=300s
 kubectl --context "$CONTEXT" -n agent-platform port-forward --address 127.0.0.1 service/agent-api 3000:3000
 ```
 

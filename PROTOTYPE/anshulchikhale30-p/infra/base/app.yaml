@@ -49,6 +49,8 @@ spec:
           valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: google-client-secret, optional: true}}
         - name: AGENT_VAULT_KEY
           valueFrom: {secretKeyRef: {name: agent-vault-key, key: key, optional: true}}
+        - name: EVE_WEB_URL
+          value: http://agent-eve:2000
         readinessProbe:
           httpGet: {path: /api/v1/ready, port: http}
           initialDelaySeconds: 5

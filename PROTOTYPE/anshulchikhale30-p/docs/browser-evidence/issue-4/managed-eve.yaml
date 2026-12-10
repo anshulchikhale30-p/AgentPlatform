@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-eve
+  namespace: agent-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: agent-eve}
+  template:
+    metadata:
+      labels: {app: agent-eve}
+    spec:
+      serviceAccountName: agent-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: eve
+        image: registry.example.org/agent/platform@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        imagePullPolicy: IfNotPresent
+        command: ["./node_modules/.bin/eve", "start", "--port", "2000"]
+        ports:
+        - name: eve
+          containerPort: 2000
+        env:
+        - name: DATABASE_URL
+          valueFrom: {secretKeyRef: {name: agent-db-app, key: uri}}
+        - name: WORKFLOW_POSTGRES_URL
+          valueFrom: {secretKeyRef: {name: agent-db-app, key: uri}}
+        - name: BETTER_AUTH_URL
+          valueFrom: {configMapKeyRef: {name: agent-auth-config, key: base-url, optional: true}}
+        - name: BETTER_AUTH_SECRET
+          valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: secret, optional: true}}
+        - name: GOOGLE_CLIENT_ID
+          valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: google-client-id, optional: true}}
+        - name: GOOGLE_CLIENT_SECRET
+          valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: google-client-secret, optional: true}}
+        - name: AGENT_VAULT_KEY
+          valueFrom: {secretKeyRef: {name: agent-vault-key, key: key, optional: true}}
+        - name: AGENT_USER_NAME
+          value: agent-platform
+        readinessProbe:
+          tcpSocket: {port: eve}
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket: {port: eve}
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: "1", memory: 512Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-eve
+  namespace: agent-platform
+spec:
+  type: ClusterIP
+  selector: {app: agent-eve}
+  ports:
+  - name: eve
+    port: 2000
+    targetPort: eve
