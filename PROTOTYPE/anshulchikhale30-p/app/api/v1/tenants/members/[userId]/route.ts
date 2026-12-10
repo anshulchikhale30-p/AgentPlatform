@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { managementHandler, readJson } from "../../../../../../src/management/http.ts";
-import { memberRoleInput } from "../../../../../../src/management/repository.ts";
+import { tenantRoleSchema } from "../../../../../../src/auth/authorization.ts";
 
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ userId: string }> };
 
-const updateMember = z.object({ tenantId: z.uuid(), ...memberRoleInput.shape }).strict();
+const updateMember = z.object({ tenantId: z.uuid(), role: tenantRoleSchema }).strict();
 
 const userId = async (context: Context) =>
   z
@@ -19,9 +19,8 @@ const userId = async (context: Context) =>
 export function PATCH(request: Request, context: Context) {
   return managementHandler(request, async (repository) => {
     const input = updateMember.parse(await readJson(request));
-    return repository.updateMemberRole(input.tenantId, await userId(context), {
-      role: input.role,
-    });
+    const id = await userId(context);
+    return repository.setMemberRole(input.tenantId, id, { userId: id, role: input.role });
   });
 }
 

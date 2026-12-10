@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { managementHandler, readJson } from "../../../../../src/management/http.ts";
-import { memberAddInput } from "../../../../../src/management/repository.ts";
+import {
+  memberAddInput,
+  memberRemoveInput,
+  memberRoleInput,
+} from "../../../../../src/management/repository.ts";
 
 export const dynamic = "force-dynamic";
-
-const addMember = z.object({ tenantId: z.uuid(), ...memberAddInput.shape }).strict();
 
 export function GET(request: Request) {
   return managementHandler(request, (repository) => {
@@ -15,10 +17,30 @@ export function GET(request: Request) {
 
 export function POST(request: Request) {
   return managementHandler(request, async (repository) => {
-    const input = addMember.parse(await readJson(request));
-    return repository.addMember(input.tenantId, {
-      email: input.email,
-      role: input.role,
-    });
+    const input = z
+      .object({ tenantId: z.uuid(), member: memberAddInput })
+      .strict()
+      .parse(await readJson(request));
+    return repository.addMember(input.tenantId, input.member);
+  });
+}
+
+export function PUT(request: Request) {
+  return managementHandler(request, async (repository) => {
+    const input = z
+      .object({ tenantId: z.uuid(), member: memberRoleInput })
+      .strict()
+      .parse(await readJson(request));
+    return repository.setMemberRole(input.tenantId, input.member.userId, input.member);
+  });
+}
+
+export function DELETE(request: Request) {
+  return managementHandler(request, async (repository) => {
+    const input = z
+      .object({ tenantId: z.uuid(), member: memberRemoveInput })
+      .strict()
+      .parse(await readJson(request));
+    return repository.removeMember(input.tenantId, input.member.userId);
   });
 }

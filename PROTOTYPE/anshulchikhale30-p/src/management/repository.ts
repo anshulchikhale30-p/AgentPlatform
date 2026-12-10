@@ -6,27 +6,13 @@ import { manageVault } from "./vault.ts";
 import {
   authorization,
   AuthorizationError,
-  tenantRoleSchema,
+  tenantRole,
   type Principal,
+  type TenantRole,
 } from "../auth/authorization.ts";
 
 export class ManagementConflict extends Error {}
 export class ManagementNotFound extends Error {}
-
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
-type MemberRow = { user_id: string; role: string };
-
-/** Lock every membership row for a tenant before changing owner invariants. */
-function lockMembers(tx: Transaction, tenantId: string) {
-  return tx.execute<MemberRow>(sql`
-    SELECT user_id, role FROM ap_tenant_members
-    WHERE tenant_id = ${tenantId} ORDER BY user_id FOR UPDATE
-  `);
-}
-
-function ownerCount(members: readonly MemberRow[]) {
-  return members.filter((member) => member.role === "owner").length;
-}
 
 export const botSettings = z
   .object({
@@ -56,11 +42,21 @@ export const directoryFilter = z
   .strict();
 export const memberAddInput = z
   .object({
-    email: z.email().trim().max(320),
-    role: tenantRoleSchema.default("member"),
+    email: z.email(),
+    role: tenantRole,
   })
   .strict();
-export const memberRoleInput = z.object({ role: tenantRoleSchema }).strict();
+export const memberRoleInput = z
+  .object({
+    userId: z.string().min(1).max(512),
+    role: tenantRole,
+  })
+  .strict();
+export const memberRemoveInput = z
+  .object({
+    userId: z.string().min(1).max(512),
+  })
+  .strict();
 
 type Bot = {
   id: string;
@@ -74,6 +70,15 @@ type Bot = {
   effective_voice_input: boolean;
   effective_internet: boolean;
 };
+
+type Member = {
+  user_id: string;
+  name: string;
+  email: string;
+  role: TenantRole;
+};
+
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export function managementRepository(db: Database, principal: Principal) {
   const access = authorization(db, principal);
@@ -91,6 +96,29 @@ export function managementRepository(db: Database, principal: Principal) {
     (b.attachments AND g.attachments) AS effective_attachments,
     (b.voice_input AND g.voice_input) AS effective_voice_input,
     (b.internet AND g.internet) AS effective_internet`;
+  const memberFields = sql`m.user_id, u.name, u.email, m.role`;
+
+  // Serialize membership changes per tenant before checking the owner invariant.
+  async function lockTenant(tx: Transaction, tenantId: string) {
+    const [tenant] = await tx.execute<{ id: string }>(sql`
+      SELECT id FROM ap_tenants WHERE id = ${tenantId} FOR UPDATE
+    `);
+    if (!tenant) throw new AuthorizationError("Tenant is unavailable in execution scope");
+  }
+  async function requireOwner(tx: Transaction, tenantId: string) {
+    const [row] = await tx.execute<{ tenant_id: string }>(sql`
+      SELECT m.tenant_id FROM ap_tenant_members m JOIN ap_auth_user u ON u.id = m.user_id
+      WHERE m.tenant_id = ${tenantId} AND m.user_id = ${userId} AND m.role = 'owner'
+        AND u.email_verified FOR SHARE OF m, u
+    `);
+    if (!row) throw new AuthorizationError("Tenant ownership is required");
+  }
+  async function ownerIds(tx: Transaction, tenantId: string) {
+    return tx.execute<{ user_id: string }>(sql`
+      SELECT user_id FROM ap_tenant_members
+      WHERE tenant_id = ${tenantId} AND role = 'owner' FOR UPDATE
+    `);
+  }
 
   return {
     ...access,
@@ -120,8 +148,8 @@ export function managementRepository(db: Database, principal: Principal) {
           JOIN ap_tenant_members m ON m.tenant_id = g.tenant_id
           JOIN ap_auth_user u ON u.id = m.user_id
           WHERE g.tenant_id = ${tenantId} AND m.user_id = ${userId}
-            AND m.role IN ('owner', 'admin')
-            AND u.email_verified AND ${permitted} FOR SHARE OF g, m, u
+            AND m.role IN ('owner', 'admin') AND u.email_verified
+            AND ${permitted} FOR SHARE OF g, m, u
         `);
         if (!grant) throw new AuthorizationError("Tenant or requested capability is unavailable");
         if (requestedBot === null) {
@@ -151,81 +179,91 @@ export function managementRepository(db: Database, principal: Principal) {
 
     async listMembers(requestedTenant: string) {
       const tenantId = await access.requireTenant(requestedTenant);
-      return db.execute<{
-        userId: string;
-        name: string;
-        email: string;
-        role: string;
-        joinedAt: string;
-      }>(sql`
-        SELECT m.user_id AS "userId", u.name, u.email, m.role, u.created_at AS "joinedAt"
-        FROM ap_tenant_members m JOIN ap_auth_user u ON u.id = m.user_id
-        WHERE m.tenant_id = ${tenantId}
-        ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END,
-          u.name, m.user_id
+      return db.execute<Member>(sql`
+        SELECT ${memberFields} FROM ap_tenant_members m
+        JOIN ap_auth_user u ON u.id = m.user_id
+        WHERE m.tenant_id = ${tenantId} ORDER BY u.email, m.user_id
       `);
     },
 
     async addMember(requestedTenant: string, input: unknown) {
-      const parsed = memberAddInput.parse(input);
-      const tenantId = await access.requireOwner(requestedTenant);
+      const tenantId = z.uuid().parse(requestedTenant);
+      const data = memberAddInput.parse(input);
       return db.transaction(async (tx) => {
-        await lockMembers(tx, tenantId);
-        const [user] = await tx.execute<{ id: string }>(sql`
+        await lockTenant(tx, tenantId);
+        await requireOwner(tx, tenantId);
+        const [target] = await tx.execute<{ id: string }>(sql`
           SELECT id FROM ap_auth_user
-          WHERE lower(email) = lower(${parsed.email}) AND email_verified
+          WHERE lower(email) = lower(${data.email}) AND email_verified
         `);
-        if (!user) throw new ManagementNotFound("No verified user with that email");
-        const [existing] = await tx.execute<{ role: string }>(sql`
-          SELECT role FROM ap_tenant_members
-          WHERE tenant_id = ${tenantId} AND user_id = ${user.id}
+        if (!target) throw new AuthorizationError("Verified user was not found");
+        const [existing] = await tx.execute<{ user_id: string }>(sql`
+          SELECT user_id FROM ap_tenant_members
+          WHERE tenant_id = ${tenantId} AND user_id = ${target.id}
         `);
-        if (existing) throw new ManagementConflict("That user is already a member");
+        if (existing) throw new AuthorizationError("User is already a tenant member");
         await tx.execute(sql`
           INSERT INTO ap_tenant_members (tenant_id, user_id, role)
-          VALUES (${tenantId}, ${user.id}, ${parsed.role})
+          VALUES (${tenantId}, ${target.id}, ${data.role})
         `);
-        return { userId: user.id, role: parsed.role };
+        const [created] = await tx.execute<Member>(sql`
+          SELECT ${memberFields} FROM ap_tenant_members m
+          JOIN ap_auth_user u ON u.id = m.user_id
+          WHERE m.tenant_id = ${tenantId} AND m.user_id = ${target.id}
+        `);
+        return created;
       });
     },
 
-    async updateMemberRole(requestedTenant: string, requestedUser: string, input: unknown) {
-      const parsed = memberRoleInput.parse(input);
-      const target = z.string().min(1).max(200).parse(requestedUser);
-      const tenantId = await access.requireOwner(requestedTenant);
+    async setMemberRole(requestedTenant: string, requestedUser: string, input: unknown) {
+      const tenantId = z.uuid().parse(requestedTenant);
+      const targetUserId = z.string().min(1).max(512).parse(requestedUser);
+      const data = memberRoleInput.parse(input);
       return db.transaction(async (tx) => {
-        const members = await lockMembers(tx, tenantId);
-        const current = members.find((member) => member.user_id === target);
-        if (!current) throw new ManagementNotFound("Member not found");
-        if (current.role === "owner" && parsed.role !== "owner" && ownerCount(members) === 1) {
-          throw new ManagementConflict("A tenant must keep at least one owner");
+        await lockTenant(tx, tenantId);
+        await requireOwner(tx, tenantId);
+        const [target] = await tx.execute<{ role: TenantRole }>(sql`
+          SELECT role FROM ap_tenant_members
+          WHERE tenant_id = ${tenantId} AND user_id = ${targetUserId} FOR UPDATE
+        `);
+        if (!target) throw new AuthorizationError("Tenant member was not found");
+        if (target.role === "owner" && data.role !== "owner") {
+          const owners = await ownerIds(tx, tenantId);
+          if (owners.length <= 1) throw new AuthorizationError("A tenant must retain an owner");
         }
         await tx.execute(sql`
-          UPDATE ap_tenant_members SET role = ${parsed.role}
-          WHERE tenant_id = ${tenantId} AND user_id = ${target}
+          UPDATE ap_tenant_members SET role = ${data.role}
+          WHERE tenant_id = ${tenantId} AND user_id = ${targetUserId}
         `);
-        return { userId: target, role: parsed.role };
+        return { userId: targetUserId, role: data.role };
       });
     },
 
     async removeMember(requestedTenant: string, requestedUser: string) {
-      const target = z.string().min(1).max(200).parse(requestedUser);
-      const tenantId = await access.requireOwner(requestedTenant);
+      const tenantId = z.uuid().parse(requestedTenant);
+      const targetUserId = z.string().min(1).max(512).parse(requestedUser);
       return db.transaction(async (tx) => {
-        const members = await lockMembers(tx, tenantId);
-        const current = members.find((member) => member.user_id === target);
-        if (!current) throw new ManagementNotFound("Member not found");
-        if (current.role === "owner" && ownerCount(members) === 1) {
-          throw new ManagementConflict("A tenant must keep at least one owner");
+        await lockTenant(tx, tenantId);
+        await requireOwner(tx, tenantId);
+        const [target] = await tx.execute<{ role: TenantRole }>(sql`
+          SELECT role FROM ap_tenant_members
+          WHERE tenant_id = ${tenantId} AND user_id = ${targetUserId} FOR UPDATE
+        `);
+        if (!target) throw new AuthorizationError("Tenant member was not found");
+        if (target.role === "owner") {
+          const owners = await ownerIds(tx, tenantId);
+          if (owners.length <= 1) throw new AuthorizationError("A tenant must retain an owner");
         }
         await tx.execute(sql`
-          DELETE FROM ap_tenant_members WHERE tenant_id = ${tenantId} AND user_id = ${target}
+          DELETE FROM ap_tenant_members
+          WHERE tenant_id = ${tenantId} AND user_id = ${targetUserId}
         `);
+        // Free the registrant so a removed member can register a tenant again.
         await tx.execute(sql`
           DELETE FROM ap_tenant_registrations
-          WHERE tenant_id = ${tenantId} AND user_id = ${target}
+          WHERE user_id = ${targetUserId} AND tenant_id = ${tenantId}
         `);
-        return { removed: target };
+        return { status: "removed" };
       });
     },
 
@@ -255,6 +293,17 @@ export function managementRepository(db: Database, principal: Principal) {
         WHERE tenant_id = ${tenantId} AND ${admin} RETURNING tenant_id
       `);
       if (rows.length !== 1) throw new AuthorizationError("Grant update is not authorized");
+    },
+
+    async revokeGrants(requestedTenant: string) {
+      const tenantId = z.uuid().parse(requestedTenant);
+      const rows = await db.execute<{ tenant_id: string }>(sql`
+        UPDATE ap_tenant_grants SET schedule_override = false, attachments = false,
+          voice_input = false, internet = false
+        WHERE tenant_id = ${tenantId} AND ${admin} RETURNING tenant_id
+      `);
+      if (rows.length !== 1) throw new AuthorizationError("Grant revocation is not authorized");
+      return { tenantId, revoked: true };
     },
 
     async directory(input: unknown) {

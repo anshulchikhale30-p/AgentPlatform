@@ -17,3 +17,13 @@ export function PUT(request: Request) {
     await repository.setGrants(input.tenantId, input.grants);
   });
 }
+
+export function DELETE(request: Request) {
+  return managementHandler(request, async (repository) => {
+    const input = z
+      .object({ tenantId: z.uuid() })
+      .strict()
+      .parse(await readJson(request));
+    return repository.revokeGrants(input.tenantId);
+  });
+}
