@@ -46,7 +46,9 @@ Canonical contract: [spec.md](spec.md). See [mvp.md](mvp.md) for the issue→imp
 - **Membership management (#2):** `listMembers`, `addMember`, `updateMemberRole`, `removeMember` (owner-only; `FOR UPDATE` locking; **last-owner protection**); HTTP `GET/POST /api/v1/tenants/members`, `PATCH/DELETE /api/v1/tenants/members/:userId`.
 - **Migration 6** adds `member` role + `ap_tenant_members(user_id)` index.
 - Strict CSRF origin check; `no-store`; size limits; 401/403/404/409/400/500 mapping.
-- **Real live Google OAuth sign-in proof is #25; production security review is #23.**
+- Sessions expire after 7 days and refresh at most once daily; revoked or expired sessions fail `requirePrincipal`.
+- Optional `GOOGLE_OIDC_DISCOVERY_URL` swaps in a Google-compatible OIDC provider for local/CI validation while production keeps the built-in Google provider. `scripts/mock-google-oidc.mjs` + `scripts/capture-issue25-evidence.mjs` prove sign-in/sign-out, expiry, revocation, and unverified-identity denial with real Chromium (`docs/mvp-evidence/issue-25-validation.json`).
+- **Live Google OAuth sign-in on the OKE HTTPS redirect is #25/#13 and still needs Google credentials; production security review is #23.**
 
 ### Persistence (#5, #6, #13, #24)
 - `src/db/migrate.ts`: ordered transactional versioned migrations (`ap_schema_migrations`), concurrency-safe; **1** core · **2** vault · **3** tasks · **4** auth/membership · **5** platform · **6** membership roles. `node src/db/migrate.ts`.

@@ -655,8 +655,28 @@ try {
 
   await db.execute(sql`DELETE FROM ap_platform_admins WHERE user_id = ${b.id}`);
   await assert.rejects(bAccess.requirePlatformAdmin());
+
+  // Revocation: deleting the server-side row ends a still-valid session.
   await db.execute(sql`DELETE FROM ap_auth_session WHERE user_id = ${a.id}`);
   await assert.rejects(requirePrincipal(auth, aLogin.headers));
+  console.log("Revoked sessions stop authorizing requests");
+
+  // Expiry: a session aged past expires_at no longer authorizes, even though
+  // the client still presents its cookie.
+  const reLogin = await helpers.login({ userId: a.id });
+  assert.equal((await requirePrincipal(auth, reLogin.headers)).userId, a.id);
+  await db.execute(sql`
+    UPDATE ap_auth_session SET expires_at = now() - interval '1 minute'
+    WHERE user_id = ${a.id}
+  `);
+  await assert.rejects(requirePrincipal(auth, reLogin.headers));
+  const expiredSession = await fetch(config.baseURL + "/api/auth/get-session", {
+    headers: reLogin.headers,
+  });
+  assert.equal(expiredSession.status, 200);
+  assert.equal(await expiredSession.json(), null);
+  console.log("Expired sessions stop authorizing requests");
+
   console.log(
     "Better Auth real PostgreSQL sessions, tenant registration and role isolation passed",
   );

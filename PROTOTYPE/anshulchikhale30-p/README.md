@@ -96,6 +96,25 @@ AGENT_DISPOSABLE_DATABASE=true DATABASE_URL=... BETTER_AUTH_URL=http://localhost
 AGENT_DISPOSABLE_DATABASE=true DATABASE_URL=... node scripts/persistence-integration.ts
 ```
 
+### Local OIDC sign-in validation (optional)
+
+Production keeps the built-in Google provider. For local or CI validation without
+Google credentials, start the test OIDC provider and point the app at its discovery
+document:
+
+```sh
+node scripts/mock-google-oidc.mjs &
+GOOGLE_OIDC_DISCOVERY_URL=http://127.0.0.1:18081/.well-known/openid-configuration \
+  BETTER_AUTH_URL=http://localhost:13000 ... npm run start
+node scripts/capture-issue25-evidence.mjs
+```
+
+The provider is local-only and implements discovery, authorization-code + PKCE,
+token, JWKS and userinfo. The capture proves sign-in/sign-out, session expiry,
+revocation, and denial of an unverified identity with a real headless browser, and
+writes `docs/mvp-evidence/issue-25-validation.json`. It does **not** replace
+validation against Google and the OKE HTTPS redirect (#25/#13).
+
 ---
 
 ## Configuration (environment)
@@ -134,7 +153,7 @@ AGENT_DISPOSABLE_DATABASE=true DATABASE_URL=... node scripts/persistence-integra
 `CHATBOT_MAX_ACTIVE_SCHEDULES`, `CHATBOT_MAX_TOTAL_ACTIVE_SCHEDULES`, `CHATBOT_MIN_SCHEDULE_INTERVAL_SECONDS` (also overridable per tenant `scheduleOverride` grant).
 
 ### Test/CI only
-`AGENT_DISPOSABLE_DATABASE=true` (required for destructive integration scripts), `AGENT_STATIC_TEST_REPORT`, `AGENT_USER_NAME`. `AGENT_VAULT_KEY` must be a fresh test key in CI.
+`AGENT_DISPOSABLE_DATABASE=true` (required for destructive integration scripts), `AGENT_STATIC_TEST_REPORT`, `AGENT_USER_NAME`. `AGENT_VAULT_KEY` must be a fresh test key in CI. `GOOGLE_OIDC_DISCOVERY_URL` points at a local OIDC discovery document for tests; production leaves it unset.
 
 ---
 
@@ -160,7 +179,8 @@ AGENT_DISPOSABLE_DATABASE=true DATABASE_URL=... node scripts/persistence-integra
 - **AI**: OpenAI-compatible HTTP; no bundled model; needs `CHATBOT_AI_*` or per-bot config (#17). (No Anthropic.)
 - **Trusted executor**: network policy + SSRF guard implemented; reaching real protected APIs requires those APIs to accept the injected credentials (#18).
 - **Scheduler/outbox**: durable + `processDue`; you run workers (no built-in cron loop shipped in this MVP) (#21, #22).
-- **Demo scenarios** (#10–#12), **live OAuth sign-in proof** (#25), **production security hardening review** (#23), **disaster recovery drill** (#24), **live OKE qualification** (#13), **Playwright dashboard E2E** (#14): architecture + unit/integration coverage exist; live external proof is tracked separately.
+- **Demo scenarios** (#10–#12), **production security hardening review** (#23), **disaster recovery drill** (#24), **live OKE qualification** (#13), **Playwright dashboard E2E** (#14): architecture + unit/integration coverage exist; live external proof is tracked separately.
+- **Live Google OAuth sign-in on the OKE HTTPS redirect** (#25/#13): the local OIDC path (authorization-code + PKCE + JWKS), sign-out, session expiry, revocation, and verified-identity denial are validated with real Chromium (`docs/mvp-evidence/issue-25-validation.json`); Google credentials and the stable HTTPS redirect still require OKE.
 - **Showcase video + live demo URL**: placeholders in [docs/mvp.md](docs/mvp.md); to be attached (see below).
 - **Workflow diagram**: physical-diagram placeholder in [docs/mvp.md](docs/mvp.md); image to be added.
 

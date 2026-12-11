@@ -1,0 +1,95 @@
+{
+  "issue": 25,
+  "mode": "local-oidc",
+  "base": "http://localhost:13000",
+  "oidc": "http://127.0.0.1:18081",
+  "email": "oidc.owner@example.com",
+  "checks": [
+    {
+      "name": "no session before sign-in",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "protected API rejects anonymous access",
+      "ok": true
+    },
+    {
+      "name": "OIDC consent shows a verified identity",
+      "ok": true
+    },
+    {
+      "name": "session created after OIDC sign-in",
+      "ok": true,
+      "detail": "{\"session\":{\"expiresAt\":\"2026-12-18T06:29:56.793Z\",\"token\":\"0dC1MV7IP1ytu3hk04IC4kyX0649JnjV\",\"createdAt\":\"2026-12-11T06:29:56.794Z\",\"updatedAt\":\"2026-12-11T06:29:56.794Z\",\"ipAddress\":\"\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36\",\"userId\":\"772ZVlD8BoALacVMBDtEJ6UlXrIOvcXP\",\"id\":\"7fQqdX9whMl8vQYGveFlUGR9lUlsAJw3\"},\"user\":{\"name\":\"OIDC Owner\",\"email\":\"oidc.owner@example.com\",\"emailVerified\":true,\"image\":\"https://example.invalid/local-oidc-avatar.png\",\"createdAt\":\"2026-12-11T05:52:48.364Z\",\"updatedAt\":\"2026-12-11T05:52:48.364Z\",\"id\":\"772ZVlD8BoALacVMBDtEJ6UlXrIOvcXP\"}}"
+    },
+    {
+      "name": "verified session email is reported",
+      "ok": true
+    },
+    {
+      "name": "verified session may read tenant data",
+      "ok": true,
+      "detail": "{\"status\":200,\"body\":[]}"
+    },
+    {
+      "name": "one durable session row exists",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "sign-out clears the session",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "sign-out revokes protected access",
+      "ok": true
+    },
+    {
+      "name": "sign-out removes the session row",
+      "ok": true
+    },
+    {
+      "name": "second sign-in creates a session",
+      "ok": true
+    },
+    {
+      "name": "expired session is not returned",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "expired session is denied protected access",
+      "ok": true
+    },
+    {
+      "name": "third sign-in creates a session",
+      "ok": true
+    },
+    {
+      "name": "revoked session is denied protected access",
+      "ok": true
+    },
+    {
+      "name": "unverified identity still has a session, marked unverified",
+      "ok": true,
+      "detail": "{\"session\":{\"expiresAt\":\"2026-12-18T06:30:21.876Z\",\"token\":\"5awF41OYYTFlwpFHocGOlX2yICmrRgV4\",\"createdAt\":\"2026-12-11T06:30:21.876Z\",\"updatedAt\":\"2026-12-11T06:30:21.876Z\",\"ipAddress\":\"\",\"userAgent\":\"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36\",\"userId\":\"aDVJiGJXQl6fPVHL0Opa96aj7M713aDt\",\"id\":\"BmyMgHwQhbGrpXKOF0eQAWHMhp7eBPk0\"},\"user\":{\"name\":\"OIDC Unverified\",\"email\":\"oidc.unverified@example.com\",\"emailVerified\":false,\"image\":\"https://example.invalid/local-oidc-avatar.png\",\"createdAt\":\"2026-12-11T05:56:56.723Z\",\"updatedAt\":\"2026-12-11T05:56:56.723Z\",\"id\":\"aDVJiGJXQl6fPVHL0Opa96aj7M713aDt\"}}"
+    },
+    {
+      "name": "unverified identity is denied protected access",
+      "ok": true,
+      "detail": "{\"status\":401,\"body\":{\"error\":\"Verified session unavailable\"}}"
+    }
+  ],
+  "screenshots": [
+    "docs/mvp-evidence/screens/issue-25-sign-in.png",
+    "docs/mvp-evidence/screens/issue-25-oidc-identity.png",
+    "docs/mvp-evidence/screens/issue-25-signed-in.png",
+    "docs/mvp-evidence/screens/issue-25-signed-out.png",
+    "docs/mvp-evidence/screens/issue-25-expired-session.png",
+    "docs/mvp-evidence/screens/issue-25-revoked-session.png",
+    "docs/mvp-evidence/screens/issue-25-unverified-denied.png"
+  ],
+  "videoPath": "docs/mvp-evidence/clips/issue-25-google-oidc.gif"
+}
