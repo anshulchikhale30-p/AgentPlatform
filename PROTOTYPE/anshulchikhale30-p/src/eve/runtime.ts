@@ -58,15 +58,10 @@ async function respondThroughEVE(
   }
   const body = (result.reply ?? "").trim();
   if (!body) throw new UnavailableError("EVE produced no reply text.", "eve_empty_reply");
-  // Deliver through the originating Chat SDK thread (EVE channel/adapter),
-  // never a direct platform API, and mark so the gateway does not re-send.
-  await postThroughThread(handler.thread, body);
+  // `send` already streamed the finished reply to the originating Chat SDK
+  // thread, so the runtime must not post it a second time. Mark it so the
+  // gateway persists canonical state without enqueueing another delivery.
   return { body, replyToMessageId: null, deliveredByRuntime: true };
-}
-
-async function postThroughThread(thread: unknown, body: string): Promise<void> {
-  const post = (thread as { post?: (message: string) => Promise<unknown> } | null)?.post;
-  if (typeof post === "function") await post.call(thread, body);
 }
 
 /** Wrap an EVE `send` into the runtime's transport shape. */

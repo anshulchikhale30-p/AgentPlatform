@@ -11,6 +11,8 @@ const base = {
   app: read("app.yaml"),
   database: read("database.yaml"),
   eve: read("eve.yaml"),
+  discordGateway: read("discord-gateway.yaml"),
+  discordOutbox: read("discord-outbox.yaml"),
 };
 
 test("use only shared Kubernetes and PostgreSQL provisioning assets", () => {
@@ -45,9 +47,22 @@ test("managed Kubernetes uses an immutable image and explicit storage class", ()
   assert(result.eve.includes("image: " + image));
   assert(result.eve.includes("imagePullPolicy: IfNotPresent"));
   assert(result.eve.includes("containerPort: 2000"));
+  assert(result.eve.includes("DISCORD_APPLICATION_ID"));
+  assert(result.eve.includes("DISCORD_PUBLIC_KEY"));
+  assert(result.discordGateway.includes("image: " + image));
+  assert(result.discordGateway.includes("imagePullPolicy: IfNotPresent"));
+  assert(result.discordGateway.includes("scripts/discord-gateway.mjs"));
+  assert(result.discordOutbox.includes("image: " + image));
+  assert(result.discordOutbox.includes("imagePullPolicy: IfNotPresent"));
+  assert(result.discordOutbox.includes("scripts/discord-outbox-worker.mjs"));
   assert(!result.app.includes("localhost/agent-platform:ci"));
   assert(!result.eve.includes("localhost/agent-platform:ci"));
-  assert(read("kustomization.yaml").includes("- eve.yaml"));
+  assert(!result.discordGateway.includes("localhost/agent-platform:ci"));
+  assert(!result.discordOutbox.includes("localhost/agent-platform:ci"));
+  const kustomization = read("kustomization.yaml");
+  assert(kustomization.includes("- eve.yaml"));
+  assert(kustomization.includes("- discord-gateway.yaml"));
+  assert(kustomization.includes("- discord-outbox.yaml"));
 });
 
 test("reject unpinned images and malformed storage classes", () => {

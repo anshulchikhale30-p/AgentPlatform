@@ -114,12 +114,20 @@ export function outboxService(
       return item;
     },
 
-    async processDue(transport: OutboundTransport, now = new Date()) {
+    async processDue(
+      transport: OutboundTransport,
+      now = new Date(),
+      options: Readonly<{ adapters?: readonly string[] }> = {},
+    ) {
       const due = await store.listDueOutbox(now);
+      const adapters = options.adapters ? new Set(options.adapters) : null;
       const results: OutboxItem[] = [];
       for (const item of due) {
         const scope = { tenantId: item.tenantId, botId: item.botId };
         const connection = await store.getConnection(scope, item.connectionId);
+        // A worker that owns one adapter must leave other adapters' rows
+        // untouched so their own worker can deliver or fail them.
+        if (adapters && connection && !adapters.has(connection.adapter)) continue;
         const destination = await store.getDestination(scope, item.destinationId);
         if (
           !connection ||

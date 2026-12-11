@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-discord-outbox
+  namespace: agent-platform
+spec:
+  # The outbox worker claims due rows without a lease, so keep one replica until
+  # the queue grows a database-level claim. It only touches Discord rows.
+  replicas: 1
+  selector:
+    matchLabels: {app: agent-discord-outbox}
+  template:
+    metadata:
+      labels: {app: agent-discord-outbox}
+    spec:
+      serviceAccountName: agent-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: outbox
+        image: localhost/agent-platform:ci
+        imagePullPolicy: Never
+        command: ["node", "scripts/discord-outbox-worker.mjs"]
+        env:
+        - name: DATABASE_URL
+          valueFrom: {secretKeyRef: {name: agent-db-app, key: uri}}
+        - name: AGENT_VAULT_KEY
+          valueFrom: {secretKeyRef: {name: agent-vault-key, key: key, optional: true}}
+        - name: DISCORD_OUTBOX_INTERVAL_MS
+          value: "2000"
+        resources:
+          requests: {cpu: 50m, memory: 96Mi}
+          limits: {cpu: 500m, memory: 256Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}

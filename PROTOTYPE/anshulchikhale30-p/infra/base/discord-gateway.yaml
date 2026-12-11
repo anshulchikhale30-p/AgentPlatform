@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-discord-gateway
+  namespace: agent-platform
+spec:
+  # Exactly one Gateway session may own a bot token, otherwise Discord duplicates
+  # every dispatch into the agent. Scale this only with sharding support.
+  replicas: 1
+  selector:
+    matchLabels: {app: agent-discord-gateway}
+  template:
+    metadata:
+      labels: {app: agent-discord-gateway}
+    spec:
+      serviceAccountName: agent-api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: gateway
+        image: localhost/agent-platform:ci
+        imagePullPolicy: Never
+        command: ["node", "scripts/discord-gateway.mjs"]
+        env:
+        - name: EVE_WEB_URL
+          value: http://agent-eve:2000
+        # The bot identity is deployment-wide because the Chat SDK adapter
+        # registry is static. The Gateway forwards raw events; EVE still applies
+        # per-connection routing from the verified application identity.
+        - name: DISCORD_BOT_TOKEN
+          valueFrom: {secretKeyRef: {name: agent-discord-credentials, key: bot-token, optional: true}}
+        - name: DISCORD_APPLICATION_ID
+          valueFrom: {secretKeyRef: {name: agent-discord-credentials, key: application-id, optional: true}}
+        - name: DISCORD_PUBLIC_KEY
+          valueFrom: {secretKeyRef: {name: agent-discord-credentials, key: public-key, optional: true}}
+        - name: DISCORD_GATEWAY_WINDOW_MS
+          value: "180000"
+        resources:
+          requests: {cpu: 50m, memory: 96Mi}
+          limits: {cpu: 500m, memory: 256Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: ["ALL"]}

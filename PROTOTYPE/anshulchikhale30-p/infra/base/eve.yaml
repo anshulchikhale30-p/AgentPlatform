@@ -41,6 +41,15 @@ spec:
           valueFrom: {secretKeyRef: {name: agent-auth-credentials, key: google-client-secret, optional: true}}
         - name: AGENT_VAULT_KEY
           valueFrom: {secretKeyRef: {name: agent-vault-key, key: key, optional: true}}
+        # The Chat SDK adapter registry is static, so the Discord bot identity is
+        # deployment-wide. Per-connection rows still select the tenant, bot and
+        # destination; only the bot credential itself is shared by this runtime.
+        - name: DISCORD_BOT_TOKEN
+          valueFrom: {secretKeyRef: {name: agent-discord-credentials, key: bot-token, optional: true}}
+        - name: DISCORD_APPLICATION_ID
+          valueFrom: {secretKeyRef: {name: agent-discord-credentials, key: application-id, optional: true}}
+        - name: DISCORD_PUBLIC_KEY
+          valueFrom: {secretKeyRef: {name: agent-discord-credentials, key: public-key, optional: true}}
         - name: AGENT_USER_NAME
           value: agent-platform
         readinessProbe:

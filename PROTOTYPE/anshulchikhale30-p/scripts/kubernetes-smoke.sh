@@ -14,12 +14,20 @@ kubectl -n agent-platform create secret generic agent-auth-credentials \
 kubectl -n agent-platform create secret generic agent-vault-key --from-literal=key="$(openssl rand -base64 32)"
 kubectl apply --dry-run=server -f infra/base/app.yaml
 kubectl apply --dry-run=server -f infra/base/eve.yaml
+kubectl apply --dry-run=server -f infra/base/discord-gateway.yaml
+kubectl apply --dry-run=server -f infra/base/discord-outbox.yaml
 kubectl apply -f infra/base/app.yaml
 kubectl apply -f infra/base/eve.yaml
+kubectl apply -f infra/base/discord-gateway.yaml
+kubectl apply -f infra/base/discord-outbox.yaml
 kubectl -n agent-platform rollout status deployment/agent-api --timeout=300s
 kubectl -n agent-platform rollout status deployment/agent-eve --timeout=300s
+kubectl -n agent-platform rollout status deployment/agent-discord-gateway --timeout=300s
+kubectl -n agent-platform rollout status deployment/agent-discord-outbox --timeout=300s
 kubectl -n agent-platform get deployment agent-api -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -Fx 'localhost/agent-platform:ci'
 kubectl -n agent-platform get deployment agent-eve -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -Fx 'localhost/agent-platform:ci'
+kubectl -n agent-platform get deployment agent-discord-gateway -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -Fx 'localhost/agent-platform:ci'
+kubectl -n agent-platform get deployment agent-discord-outbox -o jsonpath='{.spec.template.spec.containers[0].image}' | grep -Fx 'localhost/agent-platform:ci'
 for attempt in $(seq 1 60); do
   if kubectl -n agent-platform get endpoints agent-eve -o jsonpath='{.subsets[0].addresses[0].ip}' | grep -q .; then break; fi
   sleep 2

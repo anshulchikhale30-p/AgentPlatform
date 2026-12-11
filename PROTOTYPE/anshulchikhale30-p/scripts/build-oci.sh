@@ -20,7 +20,9 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$work/context"
 # Only tracked application sources and locked dependencies enter the image.
-sources=(app agent package.json package-lock.json tsconfig.json vite.config.ts LICENSE NOTICE)
+# `scripts/` ships the Discord Gateway and outbox workers that run as their own
+# deployments, so the same image serves the API, EVE and the workers.
+sources=(app agent scripts package.json package-lock.json tsconfig.json vite.config.ts LICENSE NOTICE)
 if git ls-tree -d --name-only HEAD -- src | grep -qx src; then sources+=(src); fi
 git archive HEAD "${sources[@]}" | tar -x -C "$work/context"
 base="${AGENT_OCI_BASE_IMAGE:-docker.io/library/node:24-bookworm-slim}"

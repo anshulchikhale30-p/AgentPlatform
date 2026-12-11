@@ -42,10 +42,35 @@ async function getWebUser(request: Request): Promise<{ id: string; name?: string
   }
 }
 
+/**
+ * Discord credentials are resolved per call, not at module load. EVE bakes the
+ * adapter webhook routes into the server bundle during `eve build`, which runs
+ * before deployment secrets exist. Registering the adapter unconditionally
+ * keeps `/eve/v1/discord` in the image; the resolver fails closed only when a
+ * Discord request actually needs the bot token.
+ */
+function discordBotToken(): string {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) throw new Error("DISCORD_BOT_TOKEN is not configured for this deployment.");
+  return token;
+}
+
+function discordApplicationId(): string {
+  return process.env.DISCORD_APPLICATION_ID ?? "0";
+}
+
+// Placeholder hex key so the adapter module can load without secrets. Forwarded
+// Gateway events authenticate with the bot token, not the interaction key.
+const discordFallbackPublicKey = "0".repeat(64);
+
 const adapters: Record<string, Adapter> = {
   web: createWebAdapter({ userName: USER_NAME, getUser: getWebUser }),
+  discord: createDiscordAdapter({
+    botToken: discordBotToken,
+    applicationId: discordApplicationId,
+    publicKey: process.env.DISCORD_PUBLIC_KEY ?? discordFallbackPublicKey,
+  }),
 };
-if (process.env.DISCORD_BOT_TOKEN) adapters.discord = createDiscordAdapter();
 if (process.env.WHATSAPP_ACCESS_TOKEN) adapters.whatsapp = createWhatsAppAdapter();
 
 const {

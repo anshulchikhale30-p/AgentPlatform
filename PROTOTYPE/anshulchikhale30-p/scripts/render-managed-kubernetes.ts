@@ -15,7 +15,14 @@ function replaceCount(s: string, from: string, to: string, count: number) {
   return s.replaceAll(from, to);
 }
 export function renderManaged(
-  base: { namespace: string; app: string; database: string; eve: string },
+  base: {
+    namespace: string;
+    app: string;
+    database: string;
+    eve: string;
+    discordGateway: string;
+    discordOutbox: string;
+  },
   image: string,
   storageClass: string,
 ) {
@@ -35,13 +42,24 @@ export function renderManaged(
   app = replaceCount(app, "imagePullPolicy: Never", "imagePullPolicy: IfNotPresent", 2);
   let eve = replaceCount(base.eve, "image: localhost/agent-platform:ci", "image: " + image, 1);
   eve = replaceCount(eve, "imagePullPolicy: Never", "imagePullPolicy: IfNotPresent", 1);
+  const pinWorker = (manifest: string) => {
+    const pinned = replaceCount(
+      manifest,
+      "image: localhost/agent-platform:ci",
+      "image: " + image,
+      1,
+    );
+    return replaceCount(pinned, "imagePullPolicy: Never", "imagePullPolicy: IfNotPresent", 1);
+  };
+  const discordGateway = pinWorker(base.discordGateway);
+  const discordOutbox = pinWorker(base.discordOutbox);
   const database = replaceCount(
     base.database,
     "storage:\n    size: 2Gi",
     "storage:\n    storageClass: " + storageClass + "\n    size: 2Gi",
     1,
   );
-  return { namespace: base.namespace, app, database, eve };
+  return { namespace: base.namespace, app, database, eve, discordGateway, discordOutbox };
 }
 if (isMain(import.meta.url)) {
   const { values } = parseArgs({
@@ -63,6 +81,8 @@ if (isMain(import.meta.url)) {
       app: read("app.yaml"),
       database: read("database.yaml"),
       eve: read("eve.yaml"),
+      discordGateway: read("discord-gateway.yaml"),
+      discordOutbox: read("discord-outbox.yaml"),
     },
     values.image,
     values["storage-class"],

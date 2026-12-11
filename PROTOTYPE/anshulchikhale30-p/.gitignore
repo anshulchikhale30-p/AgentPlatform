@@ -13,3 +13,4 @@ managed-render/
 *.key
 *.p12
 *.jks
+.eve/
