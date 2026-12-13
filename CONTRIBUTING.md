@@ -4,7 +4,7 @@ Read the [README](README.md), [Kubernetes deployment guide](docs/managed-kuberne
 
 Use Node.js 24.11+ (24.x) and run `bash scripts/device-validate.sh checks` (locked install, formatting, typecheck, lint, tests and build). Kubernetes is the only deployment target. On an authorized disposable Linux host, follow the deployment guide for actual K3s qualification; do not modify existing or shared clusters. Do not introduce Dockerfiles, Compose or VM-specific infrastructure.
 
-For feature work, test real behavior and relevant tenant, bot and conversation isolation. Never report a mocked integration as a live provider test. Submit independent prototypes on the `prototype-gsoc-2027` branch under `PROTOTYPE/<GitHub username>/`.
+For feature work, test real behavior and relevant tenant, bot and conversation isolation. Never report a mocked integration as a live provider test.
 
 Open a pull request with the change summary, risks, exact tested commit and verification results. Do not commit credentials, private conversation data or unredacted logs.
 
