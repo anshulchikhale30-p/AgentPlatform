@@ -11,7 +11,7 @@ export const adapterRegistry = {
   discord: { label: "Discord", credentialFields: ["botToken", "publicKey"] },
   whatsapp: {
     label: "WhatsApp Business",
-    credentialFields: ["accessToken", "phoneNumberId", "verifyToken"],
+    credentialFields: ["accessToken", "appSecret", "phoneNumberId", "verifyToken"],
   },
 } as const satisfies Record<string, { label: string; credentialFields: readonly string[] }>;
 

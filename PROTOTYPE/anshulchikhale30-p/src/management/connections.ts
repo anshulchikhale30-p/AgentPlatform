@@ -115,6 +115,19 @@ export function manageConnections(db: Database, principal: Principal, key: strin
     if (!row) throw new AuthorizationError("Bot is unavailable");
   }
 
+  function assertWhatsAppIdentity(
+    adapter: AdapterId,
+    credentials: Record<string, string> | undefined,
+    externalIdentity: string,
+  ) {
+    if (adapter !== "whatsapp" || !credentials) return;
+    if (credentials.phoneNumberId !== externalIdentity) {
+      throw new InvalidConnectionInput(
+        "WhatsApp phoneNumberId must match the connection external identity",
+      );
+    }
+  }
+
   async function sealCredentials(
     adapter: AdapterId,
     credentials: Record<string, string>,
@@ -185,6 +198,7 @@ export function manageConnections(db: Database, principal: Principal, key: strin
 
     async create(input: unknown) {
       const data = connectionCreateInput.parse(input);
+      assertWhatsAppIdentity(data.adapter, data.credentials, data.externalIdentity);
       const connectionId = randomUUID();
       return db.transaction(async (tx) => {
         await requireAdmin(tx, data.tenantId, data.botId);
@@ -208,9 +222,10 @@ export function manageConnections(db: Database, principal: Principal, key: strin
         }
         await tx.execute(sql`
           INSERT INTO ap_connections (tenant_id, bot_id, id, name, adapter,
-            external_identity, active, credentials_ciphertext, updated_at)
+            external_identity, active, status, credentials_ciphertext, updated_at)
           VALUES (${data.tenantId}, ${data.botId}, ${connectionId}, ${data.name},
-            ${data.adapter}, ${data.externalIdentity}, ${data.active}, ${credentials}, now())
+            ${data.adapter}, ${data.externalIdentity}, ${data.active},
+            ${data.active ? "active" : "pending"}, ${credentials}, now())
         `);
         return read(tx, data.tenantId, data.botId, connectionId);
       });
@@ -220,14 +235,28 @@ export function manageConnections(db: Database, principal: Principal, key: strin
       const data = connectionUpdateInput.parse(input);
       return db.transaction(async (tx) => {
         await requireAdmin(tx, data.tenantId, data.botId);
-        const [current] = await tx.execute<{ adapter: AdapterId; revoked_at: string | null }>(sql`
-          SELECT adapter, revoked_at FROM ap_connections
+        const [current] = await tx.execute<{
+          adapter: AdapterId;
+          external_identity: string;
+          revoked_at: string | null;
+        }>(sql`
+          SELECT adapter, external_identity, revoked_at FROM ap_connections
           WHERE tenant_id = ${data.tenantId} AND bot_id = ${data.botId} AND id = ${data.connectionId}
           FOR UPDATE
         `);
         if (!current) throw new AuthorizationError("Connection is unavailable");
         if (current.revoked_at) {
           throw new InvalidConnectionInput("Revoked connections cannot be updated");
+        }
+        const nextIdentity = data.externalIdentity ?? current.external_identity;
+        if (current.adapter === "whatsapp") {
+          if (data.credentials !== undefined) {
+            assertWhatsAppIdentity(current.adapter, data.credentials, nextIdentity);
+          } else if (nextIdentity !== current.external_identity) {
+            throw new InvalidConnectionInput(
+              "Changing the WhatsApp phone number ID requires matching credentials",
+            );
+          }
         }
         if (data.externalIdentity !== undefined) {
           const [duplicate] = await tx.execute<{ id: string }>(sql`
@@ -245,7 +274,9 @@ export function manageConnections(db: Database, principal: Principal, key: strin
           data.externalIdentity === undefined
             ? null
             : sql`external_identity = ${data.externalIdentity}`,
-          data.active === undefined ? null : sql`active = ${data.active}`,
+          data.active === undefined
+            ? null
+            : sql`active = ${data.active}, status = ${data.active ? "active" : "pending"}`,
         ].filter((value): value is ReturnType<typeof sql> => value !== null);
         if (data.credentials !== undefined) {
           const credentials = await sealCredentials(current.adapter, data.credentials, [

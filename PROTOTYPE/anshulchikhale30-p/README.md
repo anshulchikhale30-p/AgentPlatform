@@ -115,6 +115,30 @@ revocation, and denial of an unverified identity with a real headless browser, a
 writes `docs/mvp-evidence/issue-25-validation.json`. It does **not** replace
 validation against Google and the OKE HTTPS redirect (#25/#13).
 
+### WhatsApp multi-tenant validation (optional, local emulator)
+
+The platform never bundles WhatsApp credentials: each tenant supplies its own
+phone-number ID, access token and app secret when adding a WhatsApp connection,
+and those values are sealed in the encrypted vault. For local validation without
+a Meta account, a Graph emulator and outbox worker exercise the same official
+adapter path:
+
+```sh
+# requires a tenant, bot and per-bot AI configuration already present
+node scripts/whatsapp-seed.mjs
+node scripts/mock-ai.mjs &
+node scripts/mock-whatsapp.mjs &           # Graph API + signed webhook simulator
+node scripts/whatsapp-outbox-worker.mjs &  # drains the WhatsApp outbox
+./node_modules/.bin/eve start --port 2000 &
+EVE_WEB_URL=http://localhost:2000 PORT=13000 npm start
+node scripts/capture-issue9-evidence.mjs
+```
+
+Set `WHATSAPP_API_URL=http://127.0.0.1:19091` and `WHATSAPP_API_VERSION=v22.0`
+on the app, EVE and the worker. Leaving both unset uses the official Meta Graph
+API, so real tenant credentials need no code changes. The capture writes four
+screenshots, a walkthrough GIF, and `docs/mvp-evidence/issue-9-validation.json`.
+
 ---
 
 ## Configuration (environment)
@@ -135,6 +159,7 @@ validation against Google and the OKE HTTPS redirect (#25/#13).
 | `AGENT_USER_NAME` | Bot user name for Chat SDK. Default `agent-platform`. |
 | `DISCORD_APPLICATION_ID` | Discord provider identity (matches a `discord` connection `externalIdentity`). |
 | `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp provider identity (matches a `whatsapp` connection `externalIdentity`). |
+| `WHATSAPP_API_URL` / `WHATSAPP_API_VERSION` | Optional Graph API base URL and version for local emulator validation; unset uses the official Meta Graph API. |
 
 ### Per-bot AI (shared fallback; per-bot config overrides)
 | Variable | Purpose |
@@ -174,7 +199,7 @@ validation against Google and the OKE HTTPS redirect (#25/#13).
 **Real (implemented + tested):** everything in *Architecture* above — auth, authorization, persistence, vault, connection lifecycle, unified gateway + EVE Chat SDK channel, canonical history, knowledge, durable tasks/scheduler/outbox/events, linked interactions, per-bot AI, attachments, voice abstraction, trusted executor, dashboard, Kubernetes packaging, CI.
 
 **Stubbed / external-configuration-required (honest limits):**
-- **Provider transport credentials & live external accounts**: Discord/WhatsApp *adapters* are wired, but real provider tokens + live provider round-trips require real accounts (#9, #15, #16, #25). Outbox `processDue` takes a deployment `OutboundTransport`; a provider-specific sender is deployment config.
+- **Provider transport credentials & live external accounts**: WhatsApp credentials are read per connection from the encrypted vault, signed webhooks are verified against that tenant's app secret, and replies are delivered through the official `WhatsAppAdapter`; the flow is validated locally against a Graph emulator in `docs/mvp-evidence/issue-9-validation.json` (#9). Discord is wired through the official adapter with a local simulator (#15). Real Meta/Discord tokens and live provider round-trips still require the tenant's own accounts; no credentials are bundled with the platform. Outbox `processDue` takes a deployment `OutboundTransport`; a provider-specific sender is deployment config.
 - **Speech**: `unconfiguredSpeechProvider` until `SPEECH_*` set; TTS/STT quality depends on provider (#20).
 - **AI**: OpenAI-compatible HTTP; no bundled model; needs `CHATBOT_AI_*` or per-bot config (#17). (No Anthropic.)
 - **Trusted executor**: network policy + SSRF guard implemented; reaching real protected APIs requires those APIs to accept the injected credentials (#18).

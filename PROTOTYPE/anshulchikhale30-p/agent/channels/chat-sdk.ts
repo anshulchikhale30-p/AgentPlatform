@@ -1,7 +1,6 @@
 import { createDiscordAdapter } from "@chat-adapter/discord";
 import { createPostgresState } from "@chat-adapter/state-pg";
 import { createWebAdapter } from "@chat-adapter/web";
-import { createWhatsAppAdapter } from "@chat-adapter/whatsapp";
 import { chatSdkChannel } from "eve/channels/chat-sdk";
 import type { Adapter, Message, Thread } from "chat";
 import { configuredAuth } from "../../src/auth/auth.ts";
@@ -16,6 +15,10 @@ import {
 import { adaptEVESend } from "../../src/eve/runtime.ts";
 import { platformServices } from "../../src/eve/services.ts";
 import type { BotScope, Connection, InboundAttachment } from "../../src/platform/types.ts";
+import { lazyWhatsAppCredentialResolver } from "../../src/whatsapp/credentials.ts";
+import { createWhatsAppDirectory } from "../../src/whatsapp/directory.ts";
+import { TenantWhatsAppAdapter } from "../../src/whatsapp/tenant-adapter.ts";
+import { whatsappPhoneNumberIdFromThreadId } from "../../src/whatsapp/threads.ts";
 
 const WORKFLOW_POSTGRES_URL = process.env.WORKFLOW_POSTGRES_URL ?? process.env.DATABASE_URL ?? "";
 if (!WORKFLOW_POSTGRES_URL) throw new Error("WORKFLOW_POSTGRES_URL is required");
@@ -63,6 +66,21 @@ function discordApplicationId(): string {
 // Gateway events authenticate with the bot token, not the interaction key.
 const discordFallbackPublicKey = "0".repeat(64);
 
+/**
+ * WhatsApp credentials are tenant-supplied and live encrypted per connection.
+ * Registration is unconditional for the same reason as Discord: `eve build`
+ * bakes `/eve/v1/whatsapp` before deployment secrets exist. The directory
+ * resolves the owning connection by phone number ID at request time and fails
+ * closed when no active connection matches.
+ */
+const whatsappDirectory = createWhatsAppDirectory({
+  store: () => platformServices().store,
+  resolveCredentials: lazyWhatsAppCredentialResolver(
+    () => configuredDatabase(),
+    () => process.env.AGENT_VAULT_KEY,
+  ),
+});
+
 const adapters: Record<string, Adapter> = {
   web: createWebAdapter({ userName: USER_NAME, getUser: getWebUser }),
   discord: createDiscordAdapter({
@@ -70,8 +88,13 @@ const adapters: Record<string, Adapter> = {
     applicationId: discordApplicationId,
     publicKey: process.env.DISCORD_PUBLIC_KEY ?? discordFallbackPublicKey,
   }),
+  whatsapp: new TenantWhatsAppAdapter({
+    directory: whatsappDirectory,
+    userName: USER_NAME,
+    apiUrl: process.env.WHATSAPP_API_URL,
+    apiVersion: process.env.WHATSAPP_API_VERSION,
+  }),
 };
-if (process.env.WHATSAPP_ACCESS_TOKEN) adapters.whatsapp = createWhatsAppAdapter();
 
 const {
   bot,
@@ -85,9 +108,17 @@ const {
   turnPolicy: "queue",
 });
 
-function providerExternalIdentity(adapter: string): string | null {
+/**
+ * Provider identity used to map an inbound turn to a tenant connection.
+ *
+ * Discord still uses the deployment's application ID. WhatsApp derives the
+ * phone number ID from the authenticated Chat SDK thread, never from a
+ * process-wide environment variable: one deployment serves many tenants, each
+ * with its own business phone number.
+ */
+function providerExternalIdentity(adapter: string, thread: Thread): string | null {
   if (adapter === "discord") return process.env.DISCORD_APPLICATION_ID ?? null;
-  if (adapter === "whatsapp") return process.env.WHATSAPP_PHONE_NUMBER_ID ?? null;
+  if (adapter === "whatsapp") return whatsappPhoneNumberIdFromThreadId(thread.id);
   return null;
 }
 
@@ -141,7 +172,7 @@ async function resolveTurn(thread: Thread, message: Message): Promise<ResolvedTu
     };
   }
 
-  const externalIdentity = providerExternalIdentity(adapter);
+  const externalIdentity = providerExternalIdentity(adapter, thread);
   if (!externalIdentity) return { kind: "ignored", reason: "provider-identity-not-configured" };
   const resolution = await resolveProviderScope(
     platformServices().store,

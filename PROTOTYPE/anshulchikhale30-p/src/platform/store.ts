@@ -98,6 +98,8 @@ export interface PlatformStore {
   createConnection(input: ConnectionCreate): Promise<Connection>;
   getConnection(scope: BotScope, id: string): Promise<Connection | null>;
   listConnections(scope: BotScope): Promise<Connection[]>;
+  /** Active connections for one adapter, used by tenant-aware webhook routing. */
+  listActiveConnectionsByAdapter(adapter: string): Promise<Connection[]>;
   /** Active connections matching a verified adapter + provider identity. */
   listActiveConnectionsByAdapterIdentity(
     adapter: string,

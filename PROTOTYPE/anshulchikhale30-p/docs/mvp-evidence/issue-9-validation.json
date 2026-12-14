@@ -1,0 +1,71 @@
+{
+  "at": "2026-12-14T14:12:51.317Z",
+  "source": "capture-issue9-evidence",
+  "simulator": "http://127.0.0.1:19091",
+  "phoneNumberId": "1001",
+  "customer": "15551234567",
+  "checks": [
+    {
+      "name": "simulator loads an active connection",
+      "ok": true,
+      "detail": "account selector is populated"
+    },
+    {
+      "name": "inbound webhook is accepted",
+      "ok": true,
+      "detail": "one customer message recorded"
+    },
+    {
+      "name": "agent replies through the Graph API",
+      "ok": true,
+      "detail": "BOT REPLY Support Bot 7:42:03 PM 15551234567 Knowledge answer: KB-REFUND-30D. This answer used the shared bot knowledge."
+    },
+    {
+      "name": "webhook verification echoes the challenge",
+      "ok": true,
+      "detail": "Verification challenge returned 200: challenge-1797257528518"
+    },
+    {
+      "name": "wrong app secret is rejected",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "unmapped phone number is rejected",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "rejected webhooks produce no reply",
+      "ok": true,
+      "detail": "no rejected payload reached the agent"
+    },
+    {
+      "name": "rejected webhooks are not accepted as customer messages",
+      "ok": true,
+      "detail": "only the signed valid message is in the conversation"
+    },
+    {
+      "name": "vault credential rotation changes the token",
+      "ok": true,
+      "detail": "new access token and app secret sealed"
+    },
+    {
+      "name": "stale secret is rejected after rotation",
+      "ok": true,
+      "detail": "HTTP 401"
+    },
+    {
+      "name": "rotated credentials deliver a new reply",
+      "ok": true,
+      "detail": "new outbound Graph API call with rotated credentials"
+    }
+  ],
+  "screenshots": [
+    "/home/ap/wt/issue9/PROTOTYPE/anshulchikhale30-p/docs/mvp-evidence/screens/issue-9-simulator-ready.png",
+    "/home/ap/wt/issue9/PROTOTYPE/anshulchikhale30-p/docs/mvp-evidence/screens/issue-9-inbound-flow.png",
+    "/home/ap/wt/issue9/PROTOTYPE/anshulchikhale30-p/docs/mvp-evidence/screens/issue-9-verification-and-isolation.png",
+    "/home/ap/wt/issue9/PROTOTYPE/anshulchikhale30-p/docs/mvp-evidence/screens/issue-9-credential-rotation.png"
+  ],
+  "videoPath": null
+}

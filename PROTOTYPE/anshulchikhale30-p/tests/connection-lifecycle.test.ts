@@ -23,7 +23,7 @@ test("registered adapters advertise only their declared credential fields", () =
     [
       ["web", []],
       ["discord", ["botToken", "publicKey"]],
-      ["whatsapp", ["accessToken", "phoneNumberId", "verifyToken"]],
+      ["whatsapp", ["accessToken", "appSecret", "phoneNumberId", "verifyToken"]],
     ],
   );
   assert.equal(credentialFields("discord").length, 2);

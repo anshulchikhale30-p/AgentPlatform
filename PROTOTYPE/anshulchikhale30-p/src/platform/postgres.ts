@@ -277,11 +277,21 @@ export function postgresStore(db: Database): PlatformStore {
       return result.map(mapConnection);
     },
 
+    async listActiveConnectionsByAdapter(adapter) {
+      const result = await rows(sql`
+        SELECT * FROM ap_connections
+        WHERE adapter = ${adapter} AND status = 'active'
+          AND active AND revoked_at IS NULL
+        ORDER BY created_at, id
+      `);
+      return result.map(mapConnection);
+    },
+
     async listActiveConnectionsByAdapterIdentity(adapter, externalIdentity) {
       const result = await rows(sql`
         SELECT * FROM ap_connections
         WHERE adapter = ${adapter} AND external_identity = ${externalIdentity}
-          AND status = 'active'
+          AND status = 'active' AND active AND revoked_at IS NULL
         ORDER BY created_at, id
       `);
       return result.map(mapConnection);

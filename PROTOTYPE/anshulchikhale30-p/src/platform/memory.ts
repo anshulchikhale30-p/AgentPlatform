@@ -128,6 +128,12 @@ export function memoryStore() {
       );
     },
 
+    async listActiveConnectionsByAdapter(adapter) {
+      return [...connections.values()].filter(
+        (c) => c.adapter === adapter && c.status === "active",
+      );
+    },
+
     async listActiveConnectionsByAdapterIdentity(adapter, externalIdentity) {
       return [...connections.values()].filter(
         (c) =>
