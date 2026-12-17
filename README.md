@@ -1,24 +1,35 @@
-# Agent Platform: Configurable AI agents for communities and businesses
+# Agent Platform: Build AI agents for conversations and tasks
 
-Agent Platform is an open source project for building reusable AI assistants that can serve customers and communities across web chat and messaging channels. Its goal is to let a team manage a bot's knowledge, instructions and authorized integrations in one place, rather than maintain separate bots for each platform.
+Agent Platform is designed to let individuals, businesses and organizations build custom AI agents from a shared dashboard. Define an agent's system prompt, connect your own messaging accounts, supply authorized API credentials and configure the knowledge and tools it needs. The same agent can answer questions, perform tasks, coordinate with people and follow up across conversations without requiring a separate bot implementation for each use case.
 
-## What we are building
+[Project specification](docs/spec.md) · [Implementation status](docs/implementation-status.md) · [Report an issue](https://github.com/everhush/AgentPlatform/issues) · [Community](https://discord.gg/5HkAwUjNR)
 
-- Configurable assistants for support, appointments and internal workflows.
-- Shared conversation context across supported messaging integrations, with authorized human handoffs.
-- Scheduled tasks and permission-checked external API operations.
-- A self-hostable platform with tenant and bot isolation.
+## What you can build
 
-These are product goals. The full agent service and its integrations are still under development. Do not treat the project as a production-ready chatbot service.
+- **Customer support agent:** answer product and service questions, help with requests and route unresolved issues to staff.
+- **Virtual receptionist or front desk agent:** handle inquiries, coordinate appointments and send reminders using connected business services.
+- **Personal or team assistant:** answer questions, look up authorized information, perform tasks and schedule follow-ups.
+- **Community agent:** help members with onboarding, project information, events and questions for maintainers.
+- **Conversation mediator:** coordinate a request between a customer and a business, or between two people or teams, by linking separate conversations and sharing only authorized information.
 
-[Project specification](docs/spec.md) · [Report an issue](https://github.com/everhush/AgentPlatform/issues) · [Community](https://discord.gg/5HkAwUjNR)
+These are examples of agents that can be configured on the planned platform, not separate built-in business applications.
 
+## How it is designed to work
 
-This repository contains the initial application scaffold, not an implemented agent service. The [living technical specification](docs/spec.md) is the canonical implementation contract for this repository. Maintain architecture, requirements and acceptance criteria in that file.
+- **Direct and group conversations:** run a standalone assistant for one-to-one chat, participate in authorized group conversations or mediate between separate conversations.
+- **Agent configuration:** manage multiple agents with individual system instructions, knowledge, conversation history and connected accounts.
+- **Messaging integrations:** use browser chat and connect provider-owned messaging identities. Discord and WhatsApp Business are the initial external integration targets. Available features depend on platform permissions and policies.
+- **API tools and credentials:** describe external API capabilities in an agent's instructions and provide scoped credentials through an encrypted vault. Authorized requests use a trusted executor without exposing stored credential values to the model.
+- **Tasks and follow-ups:** schedule work, track asynchronous requests and coordinate replies without blocking unrelated conversations.
+- **Tenant isolation:** keep each organization's agents, secrets and conversations separate. Shared agent knowledge is drawn only from designated provider conversations.
 
-## Development
+## Current status
 
-Use Node.js 24.11+ (24.x) and npm. The pinned shared Vinext, React, TypeScript, Vite+, Zod, Drizzle ORM and PostgreSQL client toolchain is derived from [VM Interface](https://github.com/everhush/vm_interface/tree/0f201f62f34af0bd38439a52c9b3b70258f91576), excluding VM-specific dependencies.
+Agent Platform is under active development. The repository includes a qualified Kubernetes foundation, scoped conversation persistence, authenticated tenant and bot management, and vault management. The complete AI agent runtime, live messaging connections, API execution, scheduling and linked-conversation workflows are not yet qualified or fully implemented. It is not a production-ready chatbot service.
+
+## Development and self-hosting
+
+Use Node.js 24.11+ (24.x) and npm for source development and checks:
 
 ```sh
 npm ci
@@ -26,15 +37,9 @@ npm run dev
 bash scripts/device-validate.sh checks
 ```
 
-The liveness endpoint is `/api/v1/health`. It checks only HTTP liveness. The separate `/api/v1/ready` endpoint queries PostgreSQL via Drizzle and fails closed when it is unavailable.
+The complete application is Kubernetes-only, including local or managed deployments and in-cluster PostgreSQL through CloudNativePG. OCI images are built with Buildah without a Docker daemon. The HTTP liveness endpoint is `/api/v1/health` and the separate database readiness endpoint is `/api/v1/ready`.
 
-## Kubernetes-only deployment
-
-Deployment definitions are Kubernetes YAML under `infra/`: namespace and service account, CloudNativePG PostgreSQL cluster, and API Deployment/ClusterIP Service. Like VM Interface, the project builds an OCI image using Buildah without a Dockerfile, Docker Compose, Docker daemon or existing image store. K3s imports the image into containerd. A managed cluster uses a digest-pinned registry image and operator-specified storage class.
-
-Read [Kubernetes deployment](docs/managed-kubernetes.md) for the disposable local/CI and managed evaluation procedures. The private service is not exposed publicly. The application validates database connectivity separately from HTTP liveness and uses a scoped persistence schema.
-
-The scaffold includes locally bundled DaisyUI component CSS, Argo CD and Kustomize configuration, Traefik Gateway API, CloudNativePG Barman backups and Velero. The disposable Kubernetes workflow exercises reconciliation, database persistence and restoration of PostgreSQL and a Kubernetes Secret. See [foundation configuration](docs/foundation.md). See the implementation status for the authenticated management and persistence increments. Main-application EVE and Chat SDK integration and live provider qualification remain work.
+See the [documentation](docs/) for the canonical specification, deployment procedures, foundation configuration, security and implementation evidence. The private service is not exposed publicly by the supplied deployment.
 
 ## License
 
