@@ -56,3 +56,7 @@ kubectl --context "$CONTEXT" -n agent-platform port-forward --address 127.0.0.1 
 ```
 
 Use private operator-authorized access. This manual procedure is only a basic managed-cluster smoke test. For the GitOps, Gateway API and backup-enabled foundation see [foundation configuration](foundation.md). Managed runtime, production security, network policy, provider-specific storage and external HTTPS require separate validation. No public ingress is configured by the manual procedure.
+
+## Provider mappings
+
+For the AKS fallback preparation, see [AKS qualification](aks-qualification.md). The generic renderer and immutable-image rules are shared; AKS-specific registry, StorageClass, backup and ingress values belong in the deployment GitOps repository, not in this scaffold.
