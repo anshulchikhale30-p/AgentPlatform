@@ -1,0 +1,186 @@
+{
+  "at": "2026-12-19T06:38:57.719Z",
+  "source": "capture-issue12-evidence",
+  "organization": {
+    "name": "SME Demo Org (Validation) 1797662190736",
+    "tenantId": "5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb",
+    "botId": "49428e43-892b-4a7b-b022-19155845dd31",
+    "botName": "SME Assistant (Validation)",
+    "connectionId": "64a8a8a9-eff2-41e2-835e-49a5c077255c",
+    "providerDestinationId": "098a56ab-8655-4e6b-b7c7-22f211ca9709",
+    "providerConversationId": "ae48c7b6-a550-4542-9224-4f270a589722",
+    "privateConversationId": "15dfbb51-030f-4b9c-a6d1-3a221e9bb8ac",
+    "owner": "sme-owner.1797662190755.e9eec6@example.com"
+  },
+  "checks": [
+    {
+      "name": "dedicated test organization is listed with the expected name",
+      "ok": true,
+      "detail": "tenant=SME Demo Org (Validation) 1797662190736"
+    },
+    {
+      "name": "dedicated test organization has an internet-enabled bot",
+      "ok": true,
+      "detail": "SME Demo Org (Validation) 1797662190736 · effective_internet=true"
+    },
+    {
+      "name": "one provider destination is authorized for shared knowledge",
+      "ok": true,
+      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"098a56ab-8655-4e6b-b7c7-22f211ca9709\",\"connectionId\":\"64a8a8a9-eff2-41e2-835e-49a5c077255c\",\"externalKey\":\"web:ap_ZHUwNVJLN0poMlIzMVg5ODJyalBiYTJETnlJZnBGVG98NTI5NGNhMWEtNzgyZi00ZmIwLWI3Y2UtYTlmMzE2MmFjNmZifDQ5NDI4ZTQzLTg5MmItNGE3Yi1iMDIyLTE5MTU1ODQ1ZGQzMQ:sme-provider\",\"provider\":true,\"active\":true,\"createdAt\":\"2026-12-19T06:36:36.903Z\"}"
+    },
+    {
+      "name": "authorized provider conversation records a citable message",
+      "ok": true,
+      "detail": "seed=200 message=da9a95cb-6a90-436b-b373-567fc2314d4a"
+    },
+    {
+      "name": "shared knowledge is retained only with an explicit provider source",
+      "ok": true,
+      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"7976d3f4-bb97-4826-a9ce-2d203d09d562\",\"conversationId\":\"ae48c7b6-a550-4542-9224-4f270a589722\",\"sourceMessageId\":\"da9a95cb-6a90-436b-b373-567fc2314d4a\",\"body\":\"KB-SME-GRANT-2026: The validation test organization prepares its Enterprise Development Grant application 14 days before each filing window closes.\",\"createdAt\":\"2026-12-19T06:36:44.130Z\"}"
+    },
+    {
+      "name": "authorized thread answers from shared organization context",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "ordinary staff thread does not receive shared organization context",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "ordinary conversation cannot promote a private note to shared knowledge",
+      "ok": true,
+      "detail": "{\"error\":\"Shared bot knowledge may only be extracted from an authorized provider destination\",\"code\":\"forbidden\"}"
+    },
+    {
+      "name": "denied promotion leaves shared knowledge unchanged",
+      "ok": true,
+      "detail": "1 shared entries"
+    },
+    {
+      "name": "real HTTPS grant discovery through the trusted executor",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "real HTTPS grant detail page is reachable",
+      "ok": false,
+      "detail": "Request unsuccessful. Incapsula incident ID: 940000460124192013-137295926827682736"
+    },
+    {
+      "name": "real HTTPS tender portal is reachable",
+      "ok": true,
+      "detail": "t Authority Yellow Ribbon Singapore Opportunity Type Select All Auction Qualification Quotation Request for Information Tender Tender Lite Procurement Category Select All Administr"
+    },
+    {
+      "name": "trusted executor resolves a scoped secret and redacts it",
+      "ok": true,
+      "detail": "usedSecrets=[\"SME_DEMO_TOKEN\"]"
+    },
+    {
+      "name": "deadline coordination is a durable schedule with a next run",
+      "ok": true,
+      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"6374ad59-1d22-49c7-9ea1-2e4ea3bdbd72\",\"kind\":\"interval\",\"prompt\":\"Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797662190736.\",\"timezone\":\"Asia/Singapore\",\"hour\":null,\"minute\":null,\"weekday\":null,\"dayOfMonth\":null,\"month\":null,\"intervalSeconds\":3600,\"runAt\":null,\"nextRunAt\":\"2026-12-19T07:37:02.482Z\",\"active\":true,\"createdAt\":\"2026-12-19T06:37:02.757Z\",\"updatedAt\":\"2026-12-19T06:37:02.757Z\"}"
+    },
+    {
+      "name": "deadline schedule can be paused and resumed",
+      "ok": true,
+      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"6374ad59-1d22-49c7-9ea1-2e4ea3bdbd72\",\"kind\":\"interval\",\"prompt\":\"Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797662190736.\",\"timezone\":\"Asia/Singapore\",\"hour\":null,\"minute\":null,\"weekday\":null,\"dayOfMonth\":null,\"month\":null,\"intervalSeconds\":3600,\"runAt\":null,\"nextRunAt\":\"2026-12-19T07:37:03.405Z\",\"active\":true,\"createdAt\":\"2026-12-19T06:37:02.757Z\",\"updatedAt\":\"2026-12-19T06:37:03.528Z\"}"
+    },
+    {
+      "name": "browser shows ordinary staff thread without shared knowledge",
+      "ok": true,
+      "detail": "KB tags visible in private thread: 0"
+    },
+    {
+      "name": "browser rendered the real dashboard evidence",
+      "ok": true,
+      "detail": "5 non-empty screenshots"
+    }
+  ],
+  "summary": {
+    "total": 17,
+    "passed": 14,
+    "failed": 3
+  },
+  "sharedKnowledgeTag": "KB-SME-GRANT-2026",
+  "conversations": [
+    {
+      "thread": "sme-provider",
+      "provider": true,
+      "question": "Using our shared context, which grant filing should we prepare?",
+      "answer": ""
+    },
+    {
+      "thread": "sme-private",
+      "provider": false,
+      "question": "Can you summarize the internal project notes for this thread only?",
+      "answer": ""
+    }
+  ],
+  "externalSources": [
+    {
+      "label": "EnterpriseSG grant sitemap",
+      "url": "https://www.enterprisesg.gov.sg/sitemap.xml",
+      "at": "2026-12-19T06:36:53.572Z",
+      "status": 200,
+      "httpStatus": 403,
+      "truncated": false,
+      "usedSecrets": [],
+      "snippet": "",
+      "bytes": 880
+    },
+    {
+      "label": "EnterpriseSG grant detail",
+      "url": "https://www.enterprisesg.gov.sg/financial-support/enterprise-development-grant",
+      "at": "2026-12-19T06:36:55.721Z",
+      "status": 200,
+      "httpStatus": 403,
+      "truncated": false,
+      "usedSecrets": [],
+      "snippet": "Request unsuccessful. Incapsula incident ID: 940000460124192013-137295926827682736",
+      "bytes": 881
+    },
+    {
+      "label": "GeBIZ tender portal",
+      "url": "https://www.gebiz.gov.sg/ptn/opportunity/BOAdvancedSearch.xhtml?origin=advanced",
+      "at": "2026-12-19T06:36:56.414Z",
+      "status": 200,
+      "httpStatus": 200,
+      "truncated": true,
+      "usedSecrets": [],
+      "snippet": "t Authority Yellow Ribbon Singapore Opportunity Type Select All Auction Qualification Quotation Request for Information Tender Tender Lite Procurement Category Select All Administration &amp; Training Art Supplies Courses Educational Supplies Gifts &amp; Souvenirs Medals &amp; Trophies Music &amp; Video Office Supplies &amp; Stationery Paper Photographic &amp; Imaging Services Postage &amp; Courier Printing Services Publications &amp; Periodicals Sports &amp; Recreational Equipment Survey Services Toners &amp; Cart",
+      "bytes": 262144
+    },
+    {
+      "label": "Scoped secret request",
+      "url": "https://httpbin.org/headers",
+      "at": "2026-12-19T06:36:59.439Z",
+      "status": 200,
+      "httpStatus": 200,
+      "truncated": false,
+      "usedSecrets": [
+        "SME_DEMO_TOKEN"
+      ],
+      "snippet": "che-Control\": \"no-cache\", \"Host\": \"httpbin.org\", \"Pragma\": \"no-cache\", \"Sec-Fetch-Mode\": \"cors\", \"User-Agent\": \"node\", \"X-Api-Key\": \"[redacted]\" } }",
+      "bytes": 288
+    }
+  ],
+  "schedule": {
+    "id": "6374ad59-1d22-49c7-9ea1-2e4ea3bdbd72",
+    "prompt": "Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797662190736.",
+    "timezone": "Asia/Singapore",
+    "nextRunAt": "2026-12-19T07:37:02.482Z",
+    "active": true
+  },
+  "screenshots": [
+    "docs/mvp-evidence/screens/issue-12-org-workspace.png",
+    "docs/mvp-evidence/screens/issue-12-shared-knowledge.png",
+    "docs/mvp-evidence/screens/issue-12-deadline-schedule.png",
+    "docs/mvp-evidence/screens/issue-12-provider-chat.png",
+    "docs/mvp-evidence/screens/issue-12-private-isolation.png"
+  ],
+  "gif": "docs/mvp-evidence/clips/issue-12-sme-assistant.gif",
+  "limits": "The AI endpoint, test organization, records and workflow are local validation fixtures supplied by this capture; no organization knowledge, business records or workflows are bundled with the platform. Trusted-executor requests were real public HTTPS calls; the scoped secret value is a local test token. No restricted tenant data was used."
+}
