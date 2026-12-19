@@ -107,10 +107,10 @@ function threadId(userId, tenantId, botId, clientConversationId) {
 
 async function webChat({ cookie, tenantId, botId, clientConversationId, text }) {
   const response = await fetch(
-    `${EVE}/eve/v1/web?tenantId=${tenantId}&botId=${botId}`,
+    `${BASE}/api/v1/bots/${botId}/chat?tenantId=${tenantId}`,
     {
       method: "POST",
-      headers: { "content-type": "application/json", cookie },
+      headers: { "content-type": "application/json", cookie, origin: BASE },
       body: JSON.stringify({
         id: clientConversationId,
         messages: [
@@ -136,6 +136,23 @@ async function webChat({ cookie, tenantId, botId, clientConversationId, text }) 
     } catch {}
   }
   return { status: response.status, reply };
+}
+
+async function latestAgentReply({ cookie, botId, tenantId, conversationId, excludeIds = [] }) {
+  const excluded = new Set(excludeIds.filter(Boolean));
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const history = await api(
+      cookie,
+      `/api/v1/bots/${botId}/conversations/${conversationId}/messages?tenantId=${tenantId}`,
+    );
+    const messages = history.json?.messages ?? [];
+    const match = [...messages].reverse().find(
+      (message) => message.direction !== "incoming" && !excluded.has(message.messageId),
+    );
+    if (match?.body) return match.body;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  return "";
 }
 
 function visibleText(html) {
@@ -294,6 +311,11 @@ async function main() {
       retained.text,
     );
 
+    const providerBefore = (await api(
+      owner.cookie,
+      `/api/v1/bots/${botId}/conversations/${providerConversationId}/messages?tenantId=${tenantId}`,
+    )).json?.messages ?? [];
+    const providerBeforeIds = providerBefore.filter((m) => m.direction !== "incoming").map((m) => m.messageId);
     const providerTurn = await webChat({
       cookie: owner.cookie,
       tenantId,
@@ -301,16 +323,23 @@ async function main() {
       clientConversationId: PROVIDER_CLIENT,
       text: "Using our shared context, which grant filing should we prepare?",
     });
+    const providerReply = await latestAgentReply({
+      cookie: owner.cookie,
+      botId,
+      tenantId,
+      conversationId: providerConversationId,
+      excludeIds: providerBeforeIds,
+    });
     turns.push({
       thread: PROVIDER_CLIENT,
       provider: true,
       question: "Using our shared context, which grant filing should we prepare?",
-      answer: providerTurn.reply,
+      answer: providerReply || providerTurn.reply,
     });
     check(
       "authorized thread answers from shared organization context",
-      providerTurn.status === 200 && providerTurn.reply.includes(TAG),
-      providerTurn.reply,
+      providerTurn.status === 200 && (providerReply || providerTurn.reply).includes(TAG),
+      providerReply || providerTurn.reply,
     );
 
     // ---- ordinary staff conversation stays isolated ----
@@ -323,6 +352,11 @@ async function main() {
       },
     );
     const privateConversationId = privateConversation.json?.id;
+    const privateBefore = (await api(
+      owner.cookie,
+      `/api/v1/bots/${botId}/conversations/${privateConversationId}/messages?tenantId=${tenantId}`,
+    )).json?.messages ?? [];
+    const privateBeforeIds = privateBefore.filter((m) => m.direction !== "incoming").map((m) => m.messageId);
     const privateTurn = await webChat({
       cookie: owner.cookie,
       tenantId,
@@ -330,16 +364,23 @@ async function main() {
       clientConversationId: PRIVATE_CLIENT,
       text: "Can you summarize the internal project notes for this thread only?",
     });
+    const privateReply = await latestAgentReply({
+      cookie: owner.cookie,
+      botId,
+      tenantId,
+      conversationId: privateConversationId,
+      excludeIds: privateBeforeIds,
+    });
     turns.push({
       thread: PRIVATE_CLIENT,
       provider: false,
       question: "Can you summarize the internal project notes for this thread only?",
-      answer: privateTurn.reply,
+      answer: privateReply || privateTurn.reply,
     });
     check(
       "ordinary staff thread does not receive shared organization context",
-      privateTurn.status === 200 && !privateTurn.reply.includes("KB-"),
-      privateTurn.reply,
+      privateTurn.status === 200 && !(privateReply || privateTurn.reply).includes("KB-"),
+      privateReply || privateTurn.reply,
     );
 
     const privateHistory = await api(

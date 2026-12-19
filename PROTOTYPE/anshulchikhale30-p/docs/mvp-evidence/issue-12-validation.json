@@ -1,52 +1,52 @@
 {
-  "at": "2026-12-19T06:38:57.719Z",
+  "at": "2026-12-19T07:20:17.991Z",
   "source": "capture-issue12-evidence",
   "organization": {
-    "name": "SME Demo Org (Validation) 1797662190736",
-    "tenantId": "5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb",
-    "botId": "49428e43-892b-4a7b-b022-19155845dd31",
+    "name": "SME Demo Org (Validation) 1797664741627",
+    "tenantId": "09439cfb-17a6-4e51-a147-3fd162836216",
+    "botId": "6f749a31-13ca-473b-86fb-58a610bca350",
     "botName": "SME Assistant (Validation)",
-    "connectionId": "64a8a8a9-eff2-41e2-835e-49a5c077255c",
-    "providerDestinationId": "098a56ab-8655-4e6b-b7c7-22f211ca9709",
-    "providerConversationId": "ae48c7b6-a550-4542-9224-4f270a589722",
-    "privateConversationId": "15dfbb51-030f-4b9c-a6d1-3a221e9bb8ac",
-    "owner": "sme-owner.1797662190755.e9eec6@example.com"
+    "connectionId": "44da465b-fd18-4078-a18c-40bd67e06cdd",
+    "providerDestinationId": "16542e33-4de7-4eed-8baa-645be8cd235b",
+    "providerConversationId": "645cfe23-5b2d-4172-8821-18d8f48b774e",
+    "privateConversationId": "6c3b99be-3f45-406f-a613-7c48a6b47f37",
+    "owner": "sme-owner.1797664741675.f17924@example.com"
   },
   "checks": [
     {
       "name": "dedicated test organization is listed with the expected name",
       "ok": true,
-      "detail": "tenant=SME Demo Org (Validation) 1797662190736"
+      "detail": "tenant=SME Demo Org (Validation) 1797664741627"
     },
     {
       "name": "dedicated test organization has an internet-enabled bot",
       "ok": true,
-      "detail": "SME Demo Org (Validation) 1797662190736 · effective_internet=true"
+      "detail": "SME Demo Org (Validation) 1797664741627 · effective_internet=true"
     },
     {
       "name": "one provider destination is authorized for shared knowledge",
       "ok": true,
-      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"098a56ab-8655-4e6b-b7c7-22f211ca9709\",\"connectionId\":\"64a8a8a9-eff2-41e2-835e-49a5c077255c\",\"externalKey\":\"web:ap_ZHUwNVJLN0poMlIzMVg5ODJyalBiYTJETnlJZnBGVG98NTI5NGNhMWEtNzgyZi00ZmIwLWI3Y2UtYTlmMzE2MmFjNmZifDQ5NDI4ZTQzLTg5MmItNGE3Yi1iMDIyLTE5MTU1ODQ1ZGQzMQ:sme-provider\",\"provider\":true,\"active\":true,\"createdAt\":\"2026-12-19T06:36:36.903Z\"}"
+      "detail": "{\"tenantId\":\"09439cfb-17a6-4e51-a147-3fd162836216\",\"botId\":\"6f749a31-13ca-473b-86fb-58a610bca350\",\"id\":\"16542e33-4de7-4eed-8baa-645be8cd235b\",\"connectionId\":\"44da465b-fd18-4078-a18c-40bd67e06cdd\",\"externalKey\":\"web:ap_cjlOaThkNlRaN01xYU9Wb21NMllpRU81RGpVUXZ4Q2V8MDk0MzljZmItMTdhNi00ZTUxLWExNDctM2ZkMTYyODM2MjE2fDZmNzQ5YTMxLTEzY2EtNDczYi04NmZiLTU4YTYxMGJjYTM1MA:sme-provider\",\"provider\":true,\"active\":true,\"createdAt\":\"2026-12-19T07:19:09.726Z\"}"
     },
     {
       "name": "authorized provider conversation records a citable message",
       "ok": true,
-      "detail": "seed=200 message=da9a95cb-6a90-436b-b373-567fc2314d4a"
+      "detail": "seed=200 message=114f7b2d-4594-44c4-a95c-c87c5ba34493"
     },
     {
       "name": "shared knowledge is retained only with an explicit provider source",
       "ok": true,
-      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"7976d3f4-bb97-4826-a9ce-2d203d09d562\",\"conversationId\":\"ae48c7b6-a550-4542-9224-4f270a589722\",\"sourceMessageId\":\"da9a95cb-6a90-436b-b373-567fc2314d4a\",\"body\":\"KB-SME-GRANT-2026: The validation test organization prepares its Enterprise Development Grant application 14 days before each filing window closes.\",\"createdAt\":\"2026-12-19T06:36:44.130Z\"}"
+      "detail": "{\"tenantId\":\"09439cfb-17a6-4e51-a147-3fd162836216\",\"botId\":\"6f749a31-13ca-473b-86fb-58a610bca350\",\"id\":\"03c9d618-3d22-40fc-871c-ad7b12329a7a\",\"conversationId\":\"645cfe23-5b2d-4172-8821-18d8f48b774e\",\"sourceMessageId\":\"114f7b2d-4594-44c4-a95c-c87c5ba34493\",\"body\":\"KB-SME-GRANT-2026: The validation test organization prepares its Enterprise Development Grant application 14 days before each filing window closes.\",\"createdAt\":\"2026-12-19T07:19:17.067Z\"}"
     },
     {
       "name": "authorized thread answers from shared organization context",
-      "ok": false,
-      "detail": ""
+      "ok": true,
+      "detail": "Knowledge answer: KB-SME-GRANT-2026. This answer used the shared bot knowledge."
     },
     {
       "name": "ordinary staff thread does not receive shared organization context",
       "ok": true,
-      "detail": ""
+      "detail": "Hello! This is a real end-to-end reply through the EVE Chat SDK web channel."
     },
     {
       "name": "ordinary conversation cannot promote a private note to shared knowledge",
@@ -66,7 +66,7 @@
     {
       "name": "real HTTPS grant detail page is reachable",
       "ok": false,
-      "detail": "Request unsuccessful. Incapsula incident ID: 940000460124192013-137295926827682736"
+      "detail": "Request unsuccessful. Incapsula incident ID: 939000470160552351-394183890805918709"
     },
     {
       "name": "real HTTPS tender portal is reachable",
@@ -81,12 +81,12 @@
     {
       "name": "deadline coordination is a durable schedule with a next run",
       "ok": true,
-      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"6374ad59-1d22-49c7-9ea1-2e4ea3bdbd72\",\"kind\":\"interval\",\"prompt\":\"Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797662190736.\",\"timezone\":\"Asia/Singapore\",\"hour\":null,\"minute\":null,\"weekday\":null,\"dayOfMonth\":null,\"month\":null,\"intervalSeconds\":3600,\"runAt\":null,\"nextRunAt\":\"2026-12-19T07:37:02.482Z\",\"active\":true,\"createdAt\":\"2026-12-19T06:37:02.757Z\",\"updatedAt\":\"2026-12-19T06:37:02.757Z\"}"
+      "detail": "{\"tenantId\":\"09439cfb-17a6-4e51-a147-3fd162836216\",\"botId\":\"6f749a31-13ca-473b-86fb-58a610bca350\",\"id\":\"314ea501-8608-4527-96f0-e971b89917ed\",\"kind\":\"interval\",\"prompt\":\"Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797664741627.\",\"timezone\":\"Asia/Singapore\",\"hour\":null,\"minute\":null,\"weekday\":null,\"dayOfMonth\":null,\"month\":null,\"intervalSeconds\":3600,\"runAt\":null,\"nextRunAt\":\"2026-12-19T08:19:32.129Z\",\"active\":true,\"createdAt\":\"2026-12-19T07:19:32.325Z\",\"updatedAt\":\"2026-12-19T07:19:32.325Z\"}"
     },
     {
       "name": "deadline schedule can be paused and resumed",
       "ok": true,
-      "detail": "{\"tenantId\":\"5294ca1a-782f-4fb0-b7ce-a9f3162ac6fb\",\"botId\":\"49428e43-892b-4a7b-b022-19155845dd31\",\"id\":\"6374ad59-1d22-49c7-9ea1-2e4ea3bdbd72\",\"kind\":\"interval\",\"prompt\":\"Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797662190736.\",\"timezone\":\"Asia/Singapore\",\"hour\":null,\"minute\":null,\"weekday\":null,\"dayOfMonth\":null,\"month\":null,\"intervalSeconds\":3600,\"runAt\":null,\"nextRunAt\":\"2026-12-19T07:37:03.405Z\",\"active\":true,\"createdAt\":\"2026-12-19T06:37:02.757Z\",\"updatedAt\":\"2026-12-19T06:37:03.528Z\"}"
+      "detail": "{\"tenantId\":\"09439cfb-17a6-4e51-a147-3fd162836216\",\"botId\":\"6f749a31-13ca-473b-86fb-58a610bca350\",\"id\":\"314ea501-8608-4527-96f0-e971b89917ed\",\"kind\":\"interval\",\"prompt\":\"Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797664741627.\",\"timezone\":\"Asia/Singapore\",\"hour\":null,\"minute\":null,\"weekday\":null,\"dayOfMonth\":null,\"month\":null,\"intervalSeconds\":3600,\"runAt\":null,\"nextRunAt\":\"2026-12-19T08:19:32.571Z\",\"active\":true,\"createdAt\":\"2026-12-19T07:19:32.325Z\",\"updatedAt\":\"2026-12-19T07:19:32.632Z\"}"
     },
     {
       "name": "browser shows ordinary staff thread without shared knowledge",
@@ -101,8 +101,8 @@
   ],
   "summary": {
     "total": 17,
-    "passed": 14,
-    "failed": 3
+    "passed": 15,
+    "failed": 2
   },
   "sharedKnowledgeTag": "KB-SME-GRANT-2026",
   "conversations": [
@@ -110,20 +110,20 @@
       "thread": "sme-provider",
       "provider": true,
       "question": "Using our shared context, which grant filing should we prepare?",
-      "answer": ""
+      "answer": "Knowledge answer: KB-SME-GRANT-2026. This answer used the shared bot knowledge."
     },
     {
       "thread": "sme-private",
       "provider": false,
       "question": "Can you summarize the internal project notes for this thread only?",
-      "answer": ""
+      "answer": "Hello! This is a real end-to-end reply through the EVE Chat SDK web channel."
     }
   ],
   "externalSources": [
     {
       "label": "EnterpriseSG grant sitemap",
       "url": "https://www.enterprisesg.gov.sg/sitemap.xml",
-      "at": "2026-12-19T06:36:53.572Z",
+      "at": "2026-12-19T07:19:23.085Z",
       "status": 200,
       "httpStatus": 403,
       "truncated": false,
@@ -134,18 +134,18 @@
     {
       "label": "EnterpriseSG grant detail",
       "url": "https://www.enterprisesg.gov.sg/financial-support/enterprise-development-grant",
-      "at": "2026-12-19T06:36:55.721Z",
+      "at": "2026-12-19T07:19:24.026Z",
       "status": 200,
       "httpStatus": 403,
       "truncated": false,
       "usedSecrets": [],
-      "snippet": "Request unsuccessful. Incapsula incident ID: 940000460124192013-137295926827682736",
+      "snippet": "Request unsuccessful. Incapsula incident ID: 939000470160552351-394183890805918709",
       "bytes": 881
     },
     {
       "label": "GeBIZ tender portal",
       "url": "https://www.gebiz.gov.sg/ptn/opportunity/BOAdvancedSearch.xhtml?origin=advanced",
-      "at": "2026-12-19T06:36:56.414Z",
+      "at": "2026-12-19T07:19:24.918Z",
       "status": 200,
       "httpStatus": 200,
       "truncated": true,
@@ -156,7 +156,7 @@
     {
       "label": "Scoped secret request",
       "url": "https://httpbin.org/headers",
-      "at": "2026-12-19T06:36:59.439Z",
+      "at": "2026-12-19T07:19:29.350Z",
       "status": 200,
       "httpStatus": 200,
       "truncated": false,
@@ -168,10 +168,10 @@
     }
   ],
   "schedule": {
-    "id": "6374ad59-1d22-49c7-9ea1-2e4ea3bdbd72",
-    "prompt": "Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797662190736.",
+    "id": "314ea501-8608-4527-96f0-e971b89917ed",
+    "prompt": "Before each filing window, review KB-SME-GRANT-2026 and the authorized EnterpriseSG/GeBIZ sources, then prepare the application checklist for SME Demo Org (Validation) 1797664741627.",
     "timezone": "Asia/Singapore",
-    "nextRunAt": "2026-12-19T07:37:02.482Z",
+    "nextRunAt": "2026-12-19T08:19:32.129Z",
     "active": true
   },
   "screenshots": [
