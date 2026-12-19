@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { renderManaged } from "../scripts/render-managed-kubernetes.ts";
 
-const read = (name: string) =>
-  readFileSync(new URL("../" + name, import.meta.url), "utf8");
+const read = (name: string) => readFileSync(new URL("../" + name, import.meta.url), "utf8");
 
 const base = {
   namespace: read("infra/base/namespace.yaml"),
